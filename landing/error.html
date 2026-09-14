@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Something went wrong · Tenant Vision</title>
+<meta name="description" content="Tenant Vision ran into a problem.">
+<meta name="robots" content="noindex">
+<link rel="icon" href="assets/logo_icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/tv.css?v=20260914d">
+<style>
+  /* Layout only. Every colour and size comes from the tv.css tokens, so this
+     page cannot drift away from the rest of the app. */
+  .err-page{
+    min-height:100vh;
+    display:flex;align-items:center;justify-content:center;
+    padding:var(--s6) var(--s4);
+    background:var(--app-bg);
+  }
+  .err-card{
+    width:100%;max-width:560px;
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:var(--r-xl);
+    box-shadow:var(--shadow);
+    padding:clamp(28px,5vw,44px);
+  }
+  .err-brand{display:flex;justify-content:center;margin-bottom:var(--s8)}
+  .err-brand img{height:26px;width:auto}
+  .err-mark{
+    width:52px;height:52px;border-radius:var(--r-lg);
+    display:grid;place-items:center;margin-bottom:var(--s5);
+    background:var(--danger-bg);color:var(--danger);
+  }
+  .err-mark.is-warn{background:var(--warn-bg);color:var(--warn)}
+  .err-mark.is-info{background:var(--info-bg);color:var(--info)}
+  .err-mark svg{width:26px;height:26px;stroke-width:1.7}
+  .err-kicker{
+    font-family:'IBM Plex Mono',ui-monospace,monospace;
+    font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;
+    color:var(--text-3);margin-bottom:var(--s2);
+  }
+  .err-card h1{font-size:clamp(22px,3.4vw,28px);letter-spacing:-.025em;margin-bottom:var(--s3)}
+  .err-card .lede{font-size:14.5px;line-height:1.6;color:var(--text-2)}
+  .err-fix{
+    margin-top:var(--s5);padding:var(--s4) var(--s5);
+    background:var(--surface-2);border-radius:var(--r-lg);
+    border-left:3px solid var(--green-700);
+  }
+  .err-fix b{display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;color:var(--text)}
+  .err-fix p{font-size:13px;line-height:1.6;color:var(--text-2)}
+  .err-fix ol{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.75;color:var(--text-2)}
+  .err-fix code{
+    font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11.5px;
+    background:var(--white);border:1px solid var(--border);
+    border-radius:4px;padding:1px 5px;word-break:break-word;
+  }
+  .err-row{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s6)}
+  .err-row .btn{flex:1 1 auto;min-width:150px}
+  .err-detail{margin-top:var(--s6);padding-top:var(--s5);border-top:1px solid var(--border)}
+  .err-detail summary{
+    font-size:12.5px;color:var(--text-3);cursor:pointer;
+    list-style:none;display:flex;align-items:center;gap:6px;
+  }
+  .err-detail summary::-webkit-details-marker{display:none}
+  .err-detail summary::before{
+    content:"\203A";font-size:15px;display:inline-block;transition:transform .15s ease;
+  }
+  .err-detail[open] summary::before{transform:rotate(90deg)}
+  .err-detail summary:hover{color:var(--text-2)}
+  .err-detail pre{
+    margin:var(--s3) 0 0;padding:var(--s3) var(--s4);
+    background:var(--surface-2);border:1px solid var(--border);border-radius:var(--r);
+    font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11.5px;line-height:1.65;
+    color:var(--text-2);overflow-x:auto;white-space:pre-wrap;word-break:break-word;
+  }
+</style>
+</head>
+<body>
+<div class="err-page">
+  <main class="err-card" role="main">
+    <a class="err-brand" href="index.html" aria-label="Tenant Vision home">
+      <img src="assets/logo_wordmark.png" alt="Tenant Vision">
+    </a>
+
+    <div class="err-mark" id="mark"></div>
+    <p class="err-kicker" id="kicker">Error</p>
+    <h1 id="title">Something went wrong</h1>
+    <p class="lede" id="lede">We hit a problem we did not expect.</p>
+
+    <div class="err-fix" id="fix" hidden></div>
+    <div class="err-row" id="actions"></div>
+
+    <details class="err-detail" id="detailWrap" hidden>
+      <summary>Technical detail</summary>
+      <pre id="detail"></pre>
+    </details>
+  </main>
+</div>
+
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  "use strict";
+
+  var ICONS = {
+    search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.2-3.2"/>',
+    lock:   '<rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
+    plug:   '<path d="M9 2v6M15 2v6"/><path d="M6 8h12v3a6 6 0 0 1-12 0z"/><path d="M12 17v5"/>',
+    clock:  '<circle cx="12" cy="12" r="9"/><path d="M12 7v5.5l3.5 2"/>',
+    cloud:  '<path d="M17.5 19a4.5 4.5 0 0 0 .5-9 6 6 0 0 0-11.9 1.3A3.9 3.9 0 0 0 6.5 19z"/><path d="M12 12v4"/>',
+    wifi:   '<path d="M2 8.8a16 16 0 0 1 20 0"/><path d="M5 12.5a11 11 0 0 1 14 0"/><path d="M8.5 16a6 6 0 0 1 7 0"/><path d="M12 20h.01"/>',
+    alert:  '<path d="M7.9 2h8.2L22 7.9v8.2L16.1 22H7.9L2 16.1V7.9z"/><path d="M12 8v4M12 16h.01"/>'
+  };
+
+  function svg(path) {
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + path + '</svg>';
+  }
+
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+
+  // Supabase puts auth errors in the query string for the PKCE flow and in the
+  // hash fragment for the implicit one, so read both.
+  function readParams() {
+    var out = {};
+    function absorb(source) {
+      new URLSearchParams(source).forEach(function (v, k) { out[k] = v; });
+    }
+    absorb(window.location.search.replace(/^\?/, ""));
+    absorb(window.location.hash.replace(/^#/, ""));
+    return out;
+  }
+
+  var p = readParams();
+  var raw = [p.error_description, p.error_code, p.error, p.msg, p.message, p.code]
+    .filter(Boolean).join(" ");
+
+  /* The server answers an unknown URL by serving THIS page with a 404 status,
+     keeping the address the visitor typed — so there are no query params to
+     read. The address itself is the signal: if we are rendering somewhere that
+     is not error.html, the page they asked for does not exist. */
+  var here = window.location.pathname.split("/").pop();
+  var servedAsNotFound = here !== "error.html" && here !== "";
+  if (servedAsNotFound) {
+    if (!raw) raw = "404";
+    if (!p.from) p.from = here;
+  }
+
+  // Most specific first — the first match wins.
+  var CASES = [
+    {
+      match: /provider is not enabled|unsupported provider|validation_failed/i,
+      icon: "plug", tone: "is-warn", kicker: "Sign-in unavailable",
+      title: "Google sign-in isn't switched on yet",
+      lede: "Your account is fine — the Google provider just has not been " +
+            "enabled on this project, so that button has nowhere to send you.",
+      fix: {
+        title: "Use your email and password instead",
+        body: "Every account works with email and password today. Turning the " +
+              "Google button on needs a Google Cloud OAuth client:",
+        steps: [
+          "Create an OAuth web client at <code>console.cloud.google.com</code>",
+          "Set its redirect URI to <code>&lt;project&gt;.supabase.co/auth/v1/callback</code>",
+          "Put the client ID and secret in <code>.env</code>, then run " +
+            "<code>node tools/configure_auth.mjs</code>"
+        ]
+      },
+      actions: [
+        { label: "Sign in with email", href: "login.html", primary: true },
+        { label: "Create an account", href: "signup.html" }
+      ]
+    },
+    {
+      match: /access_denied|user (denied|cancell?ed)/i,
+      icon: "lock", tone: "is-info", kicker: "Cancelled",
+      title: "Sign-in was cancelled",
+      lede: "You closed the sign-in window before it finished, so nothing changed.",
+      actions: [
+        { label: "Try again", href: "login.html", primary: true },
+        { label: "Back to home", href: "index.html" }
+      ]
+    },
+    {
+      match: /otp_expired|token.*expired|expired.*(link|token)|invalid.*(link|token)/i,
+      icon: "clock", tone: "is-warn", kicker: "Link expired",
+      title: "That link has expired",
+      lede: "Reset and confirmation links last one hour and work only once.",
+      fix: {
+        title: "Get a fresh link",
+        body: "Request another and it will arrive in a moment."
+      },
+      actions: [
+        { label: "Send a new link", href: "forgot-password.html", primary: true },
+        { label: "Back to sign in", href: "login.html" }
+      ]
+    },
+    {
+      match: /(^|\D)404(\D|$)|not[_ ]?found|no such page/i,
+      icon: "search", tone: "is-info", kicker: "404",
+      title: "We can't find that page",
+      lede: "The address may be mistyped, or the page may have moved since you " +
+            "last saw it.",
+      actions: [
+        { label: "Go to dashboard", href: "dashboard.html", primary: true },
+        { label: "Back to home", href: "index.html" }
+      ]
+    },
+    {
+      match: /(^|\D)40[13](\D|$)|permission denied|row-level security|not authori[sz]ed/i,
+      icon: "lock", tone: "", kicker: "No access",
+      title: "You don't have access to that",
+      lede: "That page or record belongs to a different account. If it should be " +
+            "yours, sign in with the account that owns it.",
+      actions: [
+        { label: "Sign in", href: "login.html", primary: true },
+        { label: "Back to home", href: "index.html" }
+      ]
+    },
+    {
+      match: /server_error|(^|\D)5\d\d(\D|$)|internal error/i,
+      icon: "cloud", tone: "", kicker: "Server error",
+      title: "The server had a problem",
+      lede: "This one is on our side. Nothing you did caused it, and nothing was saved.",
+      actions: [
+        { label: "Try again", href: null, primary: true, retry: true },
+        { label: "Contact support", href: "support.html" }
+      ]
+    },
+    {
+      match: /failed to fetch|network|offline|connection/i,
+      icon: "wifi", tone: "is-warn", kicker: "Offline",
+      title: "We can't reach the server",
+      lede: "Check your internet connection — Tenant Vision needs it to load " +
+            "your properties and payments.",
+      actions: [
+        { label: "Try again", href: null, primary: true, retry: true },
+        { label: "Back to home", href: "index.html" }
+      ]
+    }
+  ];
+
+  var FALLBACK = {
+    icon: "alert", tone: "", kicker: "Error",
+    title: "Something went wrong",
+    lede: "We hit a problem we did not expect. Trying again often clears it; if it " +
+          "keeps happening, send us the detail below.",
+    actions: [
+      { label: "Try again", href: null, primary: true, retry: true },
+      { label: "Back to home", href: "index.html" },
+      { label: "Contact support", href: "support.html" }
+    ]
+  };
+
+  var chosen = FALLBACK;
+  for (var i = 0; i < CASES.length; i++) {
+    if (raw && CASES[i].match.test(raw)) { chosen = CASES[i]; break; }
+  }
+
+  /* ---- render ---- */
+  document.title = chosen.title + " · Tenant Vision";
+
+  var mark = document.getElementById("mark");
+  mark.className = "err-mark " + (chosen.tone || "");
+  mark.innerHTML = svg(ICONS[chosen.icon]);
+
+  document.getElementById("kicker").textContent = chosen.kicker;
+  document.getElementById("title").textContent = chosen.title;
+  document.getElementById("lede").textContent = chosen.lede;
+
+  if (chosen.fix) {
+    var fix = document.getElementById("fix");
+    fix.innerHTML =
+      "<b>" + esc(chosen.fix.title) + "</b>" +
+      "<p>" + esc(chosen.fix.body) + "</p>" +
+      (chosen.fix.steps
+        ? "<ol>" + chosen.fix.steps.map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ol>"
+        : "");
+    fix.hidden = false;
+  }
+
+  document.getElementById("actions").innerHTML = chosen.actions.map(function (a) {
+    var cls = "btn " + (a.primary ? "btn-primary" : "btn-secondary");
+    return a.href
+      ? '<a class="' + cls + '" href="' + esc(a.href) + '">' + esc(a.label) + "</a>"
+      : '<button class="' + cls + '" type="button" data-retry>' + esc(a.label) + "</button>";
+  }).join("");
+
+  var retry = document.querySelector("[data-retry]");
+  if (retry) {
+    retry.addEventListener("click", function () {
+      // Prefer the page they were actually trying to reach.
+      if (p.from && /^[\w.-]+\.html$/.test(p.from)) {
+        window.location.href = p.from;
+      } else if (window.history.length > 1) {
+        window.history.back();
+      } else {
+        window.location.href = "index.html";
+      }
+    });
+  }
+
+  // Only shown when there is a real message, so support can be handed something
+  // precise without putting jargon in front of everyone else.
+  if (raw) {
+    var lines = [];
+    if (p.error_code) lines.push("error_code:        " + p.error_code);
+    if (p.error) lines.push("error:             " + p.error);
+    if (p.error_description) lines.push("error_description: " + p.error_description);
+    if (p.msg) lines.push("msg:               " + p.msg);
+    if (p.code && !p.error_code) lines.push("code:              " + p.code);
+    if (p.from) lines.push("page:              " + p.from);
+    if (servedAsNotFound) lines.push("requested:         " + window.location.pathname);
+    lines.push("time:              " + new Date().toISOString());
+
+    document.getElementById("detail").textContent = lines.join("\n");
+    document.getElementById("detailWrap").hidden = false;
+  }
+});
+</script>
+</body>
+</html>

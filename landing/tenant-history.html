@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tenant history · Tenant Vision</title>
+<meta name="description" content="Past tenants, when they moved in and out, and what they paid.">
+<link rel="icon" href="assets/logo_icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/tv.css?v=20260914d">
+<script>
+  document.documentElement.classList.add('tv-gate');
+  setTimeout(function () { document.documentElement.classList.remove('tv-gate'); }, 5000);
+</script>
+<noscript><style>html.tv-gate body{visibility:visible}</style></noscript>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" defer></script>
+<script src="assets/tv-config.js?v=20260914d" defer></script>
+<script src="assets/tv-supabase.js?v=20260914d" defer></script>
+<script src="assets/tv-alerts.js?v=20260914d" defer></script>
+<script src="assets/tv-ui.js?v=20260914d" defer></script>
+<script src="assets/tv-auth.js?v=20260914d" defer></script>
+<script src="assets/tv-data.js?v=20260914d" defer></script>
+<script src="assets/tv-actions.js?v=20260914d" defer></script>
+<script src="assets/tv-page.js?v=20260914d" defer></script>
+<script src="assets/tv-shell.js?v=20260914d" defer></script>
+<script src="assets/pages/tenant-history.js?v=20260914d" defer></script>
+</head>
+<body data-page="history" data-title="Tenant history" data-section="People">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app">
+  <main class="main" id="main">
+    <div class="page">
+
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">People</p>
+          <h1>Tenant history</h1>
+          <p class="sub" id="pageSub">Everyone who has rented from you, including tenants who have moved out.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-secondary" type="button" id="exportBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+            Export
+          </button>
+        </div>
+      </div>
+
+      <div class="stats" id="stats"></div>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Past tenants</h2>
+          <div class="right">
+            <span class="hint" id="countHint"></span>
+            <button class="btn btn-secondary btn-sm" type="button" id="filterBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>
+              <span id="filterLabel">Moved out</span>
+            </button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="tv">
+            <caption class="sr">Past and current tenants with tenancy dates and totals paid</caption>
+            <thead>
+              <tr>
+                <th scope="col"><button type="button" class="th-sort" data-sort="fullName">Tenant</button></th>
+                <th scope="col">Property</th>
+                <th scope="col">Room</th>
+                <th scope="col"><button type="button" class="th-sort" data-sort="start_date">Moved in</button></th>
+                <th scope="col">Moved out</th>
+                <th scope="col">Months</th>
+                <th scope="col"><button type="button" class="th-sort" data-sort="totalPaid">Total paid</button></th>
+                <th scope="col">Left owing</th>
+                <th scope="col"><span class="sr">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Help &amp; Support · Tenant Vision</title>
+<meta name="description" content="Answers to common questions, and how to reach us.">
+<link rel="icon" href="assets/logo_icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/tv.css?v=20260914d">
+<script>
+  document.documentElement.classList.add('tv-gate');
+  setTimeout(function () { document.documentElement.classList.remove('tv-gate'); }, 5000);
+</script>
+<noscript><style>html.tv-gate body{visibility:visible}</style></noscript>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" defer></script>
+<script src="assets/tv-config.js?v=20260914d" defer></script>
+<script src="assets/tv-supabase.js?v=20260914d" defer></script>
+<script src="assets/tv-alerts.js?v=20260914d" defer></script>
+<script src="assets/tv-ui.js?v=20260914d" defer></script>
+<script src="assets/tv-auth.js?v=20260914d" defer></script>
+<script src="assets/tv-data.js?v=20260914d" defer></script>
+<script src="assets/tv-actions.js?v=20260914d" defer></script>
+<script src="assets/tv-page.js?v=20260914d" defer></script>
+<script src="assets/tv-shell.js?v=20260914d" defer></script>
+<script src="assets/pages/support.js?v=20260914d" defer></script>
+</head>
+<body data-page="support" data-title="Help &amp; Support" data-section="Account">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app">
+  <main class="main" id="main">
+    <div class="page">
+
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Account</p>
+          <h1>Help &amp; Support</h1>
+          <p class="sub">Answers to the questions landlords ask most, and a way to reach a person.</p>
+        </div>
+      </div>
+
+      <div class="grid-main">
+        <div class="stack">
+          <section class="card">
+            <div class="card-head"><h2>Common questions</h2></div>
+            <div class="list" id="faqList"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Send us a message</h2>
+              <div class="right"><span class="hint">We reply within two working days</span></div>
+            </div>
+            <div class="card-body">
+              <div class="modal-slot" id="formSlot"></div>
+              <form id="inquiryForm" novalidate>
+                <div class="form-grid" id="inquiryFields"></div>
+                <button class="btn btn-primary" type="submit" id="sendBtn" style="margin-top:var(--s4)">
+                  Send message
+                </button>
+              </form>
+            </div>
+          </section>
+        </div>
+
+        <div class="stack">
+          <section class="card">
+            <div class="card-head"><h2>Talk to us</h2></div>
+            <div class="list" id="contactList"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2>About</h2></div>
+            <div class="card-body">
+              <dl class="dl" id="aboutList"></dl>
+            </div>
+          </section>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

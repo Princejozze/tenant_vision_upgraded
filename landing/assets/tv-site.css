@@ -1,0 +1,350 @@
+/* ==========================================================================
+   TENANT VISION — MARKETING SITE
+   Extends assets/tv.css (same brand tokens, same 60/30/10 ring) with the
+   layout and motion the public page needs. Load tv.css FIRST.
+   ========================================================================== */
+
+:root{
+  --site-max:1200px;
+  --ink:#062A2A;              /* deep brand ground for dark bands */
+  --ink-2:#0B3B38;
+  --mint:#5EEAD4;
+  --lead:clamp(1.02rem,.97rem + .35vw,1.2rem);
+  --h1:clamp(2.5rem,1.5rem + 3.4vw,4.3rem);
+  --h2:clamp(1.9rem,1.3rem + 2.1vw,3rem);
+}
+
+/* marketing pages read at a larger base than the admin app */
+body.site{font-size:16px;line-height:1.6;background:var(--white)}
+body.site h1,body.site h2,body.site h3{letter-spacing:-.03em;line-height:1.05}
+.shell{width:min(var(--site-max),92vw);margin-inline:auto}
+.eyebrow-s{
+  display:inline-flex;align-items:center;gap:8px;
+  font-size:12px;font-weight:600;letter-spacing:.11em;text-transform:uppercase;
+  color:var(--green-700);
+}
+.eyebrow-s::before{content:"";width:18px;height:1.5px;background:var(--green-500);flex:none}
+.lead{font-size:var(--lead);color:var(--text-2);line-height:1.6}
+
+/* ---------- NAV ---------- */
+.site-nav{
+  position:sticky;top:0;z-index:80;
+  background:rgba(255,255,255,.82);backdrop-filter:blur(14px);
+  border-bottom:1px solid var(--border);
+}
+.site-nav-in{display:flex;align-items:center;gap:28px;height:70px}
+.site-nav .brand img{height:30px;width:auto}
+.site-links{display:flex;gap:26px;margin-left:14px}
+.site-links a{font-size:14.5px;font-weight:500;color:var(--text-2);transition:color .16s ease}
+.site-links a:hover{color:var(--green-700)}
+.site-nav .nav-cta{display:flex;align-items:center;gap:10px;margin-left:auto}
+
+/* ---------- HERO ---------- */
+.hero{position:relative;overflow:hidden;padding:clamp(56px,7vw,104px) 0 clamp(64px,8vw,120px);min-height:min(88vh,780px);display:flex;align-items:center}
+.hero-grid{
+  position:relative;
+  z-index:2;
+  display:grid;grid-template-columns:minmax(0,1fr);
+  align-items:center;
+}
+.hero-copy{position:relative;max-width:540px}
+/* soft light halo so the words stay readable where they float over the photo */
+.hero-copy::before{
+  content:"";position:absolute;z-index:-1;
+  left:-12%;right:-30%;top:-18%;bottom:-22%;
+  background:radial-gradient(ellipse 80% 88% at 30% 48%,
+    rgba(255,255,255,.99) 0%,rgba(255,255,255,.94) 40%,
+    rgba(255,255,255,.7) 62%,rgba(255,255,255,0) 84%);
+  pointer-events:none;
+}
+.hero h1{font-size:var(--h1);margin:18px 0 0;color:var(--text);text-shadow:0 2px 12px rgba(255,255,255,.6)}
+.hero .lead{max-width:40ch;text-shadow:0 1px 6px rgba(255,255,255,.9)}
+.hero-note span{text-shadow:0 1px 6px rgba(255,255,255,.95),0 0 10px rgba(255,255,255,.7)}
+.hero h1 .accent{
+  background:linear-gradient(96deg,var(--green-700),var(--green-500) 60%,#2FB8A6);
+  -webkit-background-clip:text;background-clip:text;color:transparent;
+}
+.hero .lead{margin-top:20px;max-width:46ch}
+.hero-cta{display:flex;flex-wrap:wrap;gap:12px;margin-top:32px}
+.hero-cta .btn{height:50px;padding:0 22px;font-size:15px;border-radius:10px}
+.hero-note{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:22px;max-width:430px}
+.hero-note span{display:flex;align-items:center;gap:7px;font-size:13.5px;color:var(--text-3)}
+.hero-note svg{width:15px;height:15px;color:var(--green-600);flex:none}
+
+/* soft brand aurora behind the media */
+.aurora{position:absolute;border-radius:50%;filter:blur(64px);pointer-events:none;z-index:0}
+.a1{width:520px;height:520px;background:rgba(20,184,166,.20);top:-120px;right:-90px}
+.a2{width:420px;height:420px;background:rgba(3,105,161,.14);bottom:-140px;right:180px}
+.hero .shell{position:relative;z-index:1}
+
+/* ---------- HERO PHOTO PANEL ----------
+   A rounded photo panel on the right. Right + top + bottom edges are crisp;
+   the LEFT edge is faded to transparent with a mask so the panel dissolves
+   behind the headline instead of ending on a hard vertical line. No white
+   wash over the photo — it reads clear. Real <img> elements crossfade via a
+   JS class toggle. */
+.hero-media{
+  position:absolute;z-index:0;overflow:hidden;
+  top:clamp(14px,3vw,38px);
+  right:clamp(14px,3vw,44px);
+  bottom:clamp(14px,3vw,38px);
+  left:clamp(150px,26%,470px);
+  border-radius:clamp(16px,2vw,26px);
+  -webkit-mask-image:linear-gradient(to right,transparent 0%,#000 22%,#000 100%);
+          mask-image:linear-gradient(to right,transparent 0%,#000 22%,#000 100%);
+}
+.hero-photo{
+  position:absolute;inset:0;width:100%;height:100%;
+  object-fit:cover;object-position:center;
+  opacity:0;transition:opacity 1.1s ease;
+}
+.hero-photo.is-active{opacity:1}
+
+/* below 960 the photo drops out from behind the words into its own panel —
+   full readability, no halo needed */
+@media (max-width:960px){
+  .hero{
+    display:flex;flex-direction:column;min-height:auto;
+    padding:clamp(74px,16vw,110px) 0 clamp(44px,10vw,68px);
+  }
+  .hero .shell{order:1}
+  .hero-media{
+    position:relative;order:2;
+    inset:auto;
+    width:min(var(--site-max),92vw);
+    height:clamp(240px,54vw,380px);
+    margin:30px auto 0;
+    border-radius:clamp(14px,3vw,20px);
+    -webkit-mask-image:none;mask-image:none;
+  }
+  .aurora{display:none}
+  .hero-copy{max-width:none}
+  .hero-copy::before{display:none}
+  .hero h1,.hero .lead,.hero-note span{text-shadow:none}
+  .hero .lead{max-width:54ch}
+  .hero-note{max-width:none}
+}
+
+@media (prefers-reduced-motion:reduce){
+  .hero-photo{transition:opacity .3s ease}
+}
+
+/* ---------- TRUST STRIP ---------- */
+.trust{border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--surface-2)}
+.trust-in{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:22px;padding:26px 0}
+.trust-item{display:flex;flex-direction:column;gap:3px}
+.trust-item b{
+  font-family:'IBM Plex Mono',ui-monospace,monospace;
+  font-size:22px;font-weight:600;color:var(--green-800);letter-spacing:-.02em;
+}
+.trust-item span{font-size:13px;color:var(--text-3)}
+
+/* ---------- SECTIONS ---------- */
+.sec{padding:clamp(56px,7vw,104px) 0}
+.sec-head{max-width:62ch}
+.sec-head h2{font-size:var(--h2);margin-top:14px;color:var(--text)}
+.sec-head .lead{margin-top:16px;max-width:56ch}
+.sec-head.center{margin-inline:auto;text-align:center}
+.sec-head.center .lead{margin-inline:auto}
+
+/* dark brand band — the one place green goes full strength */
+.band{background:var(--ink);color:#EAF3F0;position:relative;overflow:hidden}
+.band h2{color:#fff;font-size:var(--h2)}
+.band .lead{color:#9FC4BE}
+.band .eyebrow-s{color:var(--mint)}
+.band .eyebrow-s::before{background:var(--mint)}
+.band::after{
+  content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(60% 70% at 82% 30%,rgba(20,184,166,.20),transparent 70%);
+}
+.band .shell{position:relative;z-index:1}
+
+/* feature grid */
+.feat-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;margin-top:44px}
+.feat{
+  background:var(--white);border:1px solid var(--border);border-radius:14px;
+  padding:26px 24px;transition:border-color .2s ease,transform .2s ease,box-shadow .2s ease;
+}
+.feat:hover{border-color:var(--green-200);transform:translateY(-3px);box-shadow:0 12px 30px rgba(6,42,42,.08)}
+.feat .fi{
+  width:42px;height:42px;border-radius:11px;display:grid;place-items:center;
+  background:var(--green-50);color:var(--green-700);margin-bottom:16px;
+}
+.feat .fi svg{width:20px;height:20px;stroke-width:1.8}
+.feat h3{font-size:17px;margin-bottom:8px;color:var(--text)}
+.feat p{font-size:14.5px;color:var(--text-2);line-height:1.6}
+
+/* split: photo + copy */
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,4vw,64px);align-items:center}
+.split.flip .split-media{order:2}
+.split-media{position:relative;border-radius:20px;overflow:hidden;box-shadow:0 20px 50px rgba(6,42,42,.18)}
+.split-media img{width:100%;height:100%;object-fit:cover;aspect-ratio:4/3;display:block}
+.split-media .stamp{
+  position:absolute;left:18px;bottom:18px;z-index:2;
+  display:flex;align-items:center;gap:10px;
+  background:rgba(255,255,255,.94);backdrop-filter:blur(8px);
+  border-radius:12px;padding:10px 14px;box-shadow:0 8px 22px rgba(6,42,42,.18);
+}
+.split-media .stamp img{width:26px;height:26px;aspect-ratio:auto;object-fit:contain}
+.split-media .stamp b{font-size:13px;font-weight:600;color:var(--text)}
+.split-media .stamp span{display:block;font-size:11.5px;color:var(--text-3)}
+.checks{list-style:none;padding:0;margin:26px 0 0;display:flex;flex-direction:column;gap:13px}
+.checks li{display:flex;gap:11px;align-items:flex-start;font-size:15px;color:var(--text-2)}
+.checks svg{width:19px;height:19px;flex:none;color:var(--green-600);margin-top:2px;stroke-width:2.2}
+
+/* steps */
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:22px;margin-top:44px}
+.step{position:relative;padding-top:24px}
+.step .n{
+  font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12px;font-weight:600;
+  color:var(--mint);letter-spacing:.1em;margin-bottom:10px;
+}
+.step h3{font-size:17px;color:#fff;margin-bottom:8px}
+.step p{font-size:14.5px;color:#9FC4BE;line-height:1.6}
+.step::before{content:"";position:absolute;top:0;left:0;right:12px;height:2px;background:rgba(94,234,212,.28)}
+
+/* pricing */
+.price-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:44px;align-items:stretch}
+.price{background:var(--white);border:1px solid var(--border);border-radius:16px;padding:28px 24px;display:flex;flex-direction:column}
+.price.feature{border-color:var(--green-700);border-width:2px;box-shadow:0 16px 40px rgba(15,118,110,.12);position:relative}
+.price.feature::before{
+  content:"Most chosen";position:absolute;top:-11px;left:24px;
+  background:var(--green-700);color:#fff;font-size:11px;font-weight:600;
+  letter-spacing:.06em;padding:3px 10px;border-radius:9999px;
+}
+.price h3{font-size:16px;color:var(--text)}
+.price .amt{
+  font-family:'IBM Plex Mono',ui-monospace,monospace;
+  font-size:30px;font-weight:600;letter-spacing:-.03em;color:var(--text);margin:14px 0 4px;
+}
+.price .amt .c{font-size:14px;color:var(--text-3);font-weight:400;margin-right:4px}
+.price .amt.word{font-family:'Inter',system-ui,sans-serif;font-weight:700}
+.price .per{font-size:13px;color:var(--text-3)}
+.price ul{list-style:none;padding:0;margin:20px 0 0;display:flex;flex-direction:column;gap:11px;flex:1}
+.price li{display:flex;gap:9px;align-items:flex-start;font-size:14px;color:var(--text-2)}
+.price li svg{width:16px;height:16px;flex:none;color:var(--green-600);margin-top:3px;stroke-width:2.4}
+.price .btn{margin-top:24px}
+
+/* closing CTA */
+.cta-band{background:var(--ink);color:#fff;position:relative;overflow:hidden}
+.cta-in{padding:clamp(56px,7vw,96px) 0;text-align:center;display:flex;flex-direction:column;align-items:center}
+.cta-in img.mark{width:56px;height:56px;object-fit:contain;margin-bottom:22px}
+.cta-in h2{font-size:var(--h2);color:#fff;max-width:18ch}
+.cta-in .lead{color:#9FC4BE;margin-top:16px;max-width:48ch}
+.cta-in .hero-cta{justify-content:center}
+
+/* footer */
+.site-foot{background:var(--ink-2);color:#8FB3AC;padding:44px 0 30px}
+.foot-top{display:flex;flex-wrap:wrap;gap:32px;align-items:flex-start;padding-bottom:28px;border-bottom:1px solid rgba(94,234,212,.16)}
+.foot-brand{max-width:280px}
+.foot-brand img{height:30px;width:auto;margin-bottom:14px}
+.foot-brand p{font-size:13.5px;line-height:1.6}
+.foot-cols{display:flex;flex-wrap:wrap;gap:48px;margin-left:auto}
+.foot-col h4{font-size:12px;font-weight:600;letter-spacing:.09em;text-transform:uppercase;color:#fff;margin-bottom:14px}
+.foot-col a{display:block;font-size:13.5px;margin-bottom:9px;transition:color .16s ease}
+.foot-col a:hover{color:var(--mint)}
+.foot-bot{padding-top:20px;font-size:12.5px;display:flex;flex-wrap:wrap;gap:12px}
+.foot-bot .spacer{margin-left:auto}
+
+/* ---------- MOTION ---------- */
+@keyframes riseIn{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
+@keyframes auroraDrift{0%,100%{transform:translate(0,0) scale(1)}50%{transform:translate(-26px,22px) scale(1.09)}}
+
+.js .rise{animation:riseIn .78s cubic-bezier(.2,.75,.3,1) both;animation-delay:var(--d,0s)}
+.aurora{animation:auroraDrift 20s ease-in-out infinite}
+.a2{animation-duration:26s;animation-direction:reverse}
+
+/* scroll reveal — always resolves to the visible resting state */
+.js .reveal{opacity:0;transform:translateY(20px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.75,.3,1)}
+.js .reveal.in{opacity:1;transform:none}
+
+@media (prefers-reduced-motion:reduce){
+  .js .rise{animation:none!important;opacity:1!important;transform:none!important}
+  .aurora{animation:none!important}
+  .js .reveal{opacity:1;transform:none;transition:none}
+}
+
+/* ---------- RESPONSIVE ---------- */
+@media (max-width:1080px){
+  .feat-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .price-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media (max-width:960px){
+  .hero{min-height:auto;padding-top:clamp(80px,16vw,120px)}
+  .split{grid-template-columns:1fr}
+  .split.flip .split-media{order:0}
+  .site-links{display:none}
+}
+@media (max-width:640px){
+  body.site{font-size:15px}
+  .feat-grid,.price-grid{grid-template-columns:minmax(0,1fr)}
+  .hero-cta .btn{flex:1;justify-content:center}
+  .foot-cols{margin-left:0;gap:32px}
+}
+
+/* ==========================================================================
+   AUTH — login / sign-up, modelled on the login-form reference
+   Split layout: photo panel (>=900px) + centred form. Same brand tokens,
+   same .btn as the rest of the system. Auth errors use the .alert
+   methodology from tv-alerts.js.
+   ========================================================================== */
+.auth{display:flex;min-height:100vh;background:var(--white)}
+
+.auth-media{position:relative;flex:1;display:none;overflow:hidden}
+@media (min-width:900px){.auth-media{display:block}}
+.auth-media img{width:100%;height:100%;object-fit:cover;display:block}
+.auth-media::after{
+  content:"";position:absolute;inset:0;
+  background:linear-gradient(185deg,rgba(6,42,42,.05) 0%,rgba(6,42,42,.5) 100%);
+}
+.auth-media .badge{position:absolute;left:36px;bottom:34px;z-index:2;color:#fff;max-width:340px}
+.auth-media .badge img{height:24px;width:auto;margin-bottom:14px;filter:brightness(0) invert(1);opacity:.95}
+.auth-media .badge b{display:block;font-size:21px;font-weight:600;letter-spacing:-.02em;line-height:1.25}
+.auth-media .badge span{display:block;margin-top:6px;font-size:13px;opacity:.82}
+
+.auth-panel{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:clamp(28px,5vw,48px)}
+.auth-card{width:100%;max-width:380px}
+.auth-brand{display:flex;justify-content:center;margin-bottom:26px}
+.auth-brand img{height:27px;width:auto}
+.auth-card h1{font-size:28px;font-weight:600;letter-spacing:-.025em;text-align:center;color:var(--text)}
+.auth-card .sub{margin-top:8px;text-align:center;color:var(--text-3);font-size:13.5px}
+.auth-slot{margin-top:16px}
+.auth-slot .alert{margin-bottom:0}
+
+.oauth-btn{
+  width:100%;height:46px;margin-top:22px;
+  display:flex;align-items:center;justify-content:center;gap:10px;
+  border:1px solid var(--border-strong);border-radius:var(--r-pill);
+  background:var(--white);font-size:14px;font-weight:500;color:var(--text);
+  transition:background-color .15s ease,border-color .15s ease;
+}
+.oauth-btn:hover{background:var(--surface-2)}
+.oauth-btn:disabled{opacity:.7;pointer-events:none}
+.oauth-btn svg{width:18px;height:18px;flex:none}
+.oauth-btn .spin{width:16px;height:16px}
+
+.auth-div{display:flex;align-items:center;gap:14px;margin:20px 0;color:var(--text-3);font-size:12.5px;white-space:nowrap}
+.auth-div::before,.auth-div::after{content:"";flex:1;height:1px;background:var(--border)}
+
+/* The field base lives in tv.css section 18. Inside `.auth` it takes the
+   taller pill form from the login-form reference — the one deliberate variant. */
+.auth .field{margin-bottom:14px}
+.auth .field-input{height:46px;padding:0 18px;border-radius:var(--r-pill);gap:10px}
+.auth .field-input.is-area{height:auto;padding:12px 18px;border-radius:var(--r-lg)}
+.auth .field-input input,
+.auth .field-input select{font-size:14px}
+
+.auth-row{display:flex;align-items:center;justify-content:space-between;margin:18px 0 4px;font-size:13px;color:var(--text-2)}
+.auth-row label{display:flex;align-items:center;gap:7px;cursor:pointer}
+.auth-row input[type=checkbox]{width:15px;height:15px;accent-color:var(--green-700)}
+.auth-row a{color:var(--green-700);font-weight:500}
+.auth-row a:hover{text-decoration:underline}
+
+.auth-submit{width:100%;height:46px;margin-top:16px;border-radius:var(--r-pill);font-size:14px}
+.auth-foot{margin-top:20px;text-align:center;font-size:13px;color:var(--text-3)}
+.auth-foot a{color:var(--green-700);font-weight:500}
+.auth-foot a:hover{text-decoration:underline}
+
+@media (prefers-reduced-motion:reduce){
+  .oauth-btn,.field-input,.auth-submit{transition:none}
+}

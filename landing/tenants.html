@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tenants · Tenant Vision</title>
+<meta name="description" content="Active leases, balances and lease dates for every tenant.">
+<link rel="icon" href="assets/logo_icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/tv.css?v=20260914d">
+<script>
+  document.documentElement.classList.add('tv-gate');
+  setTimeout(function () { document.documentElement.classList.remove('tv-gate'); }, 5000);
+</script>
+<noscript><style>html.tv-gate body{visibility:visible}</style></noscript>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" defer></script>
+<script src="assets/tv-config.js?v=20260914d" defer></script>
+<script src="assets/tv-supabase.js?v=20260914d" defer></script>
+<script src="assets/tv-alerts.js?v=20260914d" defer></script>
+<script src="assets/tv-ui.js?v=20260914d" defer></script>
+<script src="assets/tv-auth.js?v=20260914d" defer></script>
+<script src="assets/tv-data.js?v=20260914d" defer></script>
+<script src="assets/tv-actions.js?v=20260914d" defer></script>
+<script src="assets/tv-page.js?v=20260914d" defer></script>
+<script src="assets/tv-shell.js?v=20260914d" defer></script>
+<script src="assets/pages/tenants.js?v=20260914d" defer></script>
+</head>
+<body data-page="tenants" data-title="Tenants" data-section="People">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app">
+  <main class="main" id="main">
+    <div class="page">
+
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">People</p>
+          <h1>Tenants</h1>
+          <p class="sub" id="pageSub">Balances update as payments are recorded.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-secondary" type="button" id="remindBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>
+            Send reminders
+          </button>
+          <button class="btn btn-primary" type="button" id="addBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add tenant
+          </button>
+        </div>
+      </div>
+
+      <div id="banner"></div>
+
+      <div class="stats" id="stats"></div>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>All tenants</h2>
+          <div class="right">
+            <span class="hint" id="countHint"></span>
+            <button class="btn btn-secondary btn-sm" type="button" id="filterBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>
+              <span id="filterLabel">Filter</span>
+            </button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="tv">
+            <caption class="sr">All tenants with room, rent, balance and lease status</caption>
+            <thead>
+              <tr>
+                <th scope="col"><button type="button" class="th-sort" data-sort="fullName">Tenant</button></th>
+                <th scope="col">Room</th>
+                <th scope="col">Phone</th>
+                <th scope="col"><button type="button" class="th-sort" data-sort="monthly_rent">Monthly rent</button></th>
+                <th scope="col"><button type="button" class="th-sort" data-sort="balanceDue">Balance due</button></th>
+                <th scope="col">Next due</th>
+                <th scope="col">Status</th>
+                <th scope="col"><span class="sr">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="card-foot" id="foot" hidden>
+          <div class="pager">
+            <span id="pagerLabel"></span>
+            <span class="spacer"></span>
+            <button class="btn btn-secondary btn-sm" type="button" id="prevBtn" disabled>Previous</button>
+            <button class="btn btn-secondary btn-sm" type="button" id="nextBtn">Next</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

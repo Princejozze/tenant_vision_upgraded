@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Settings · Tenant Vision</title>
+<meta name="description" content="Your profile, password, language and plan.">
+<link rel="icon" href="assets/logo_icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/tv.css?v=20260914d">
+<script>
+  document.documentElement.classList.add('tv-gate');
+  setTimeout(function () { document.documentElement.classList.remove('tv-gate'); }, 5000);
+</script>
+<noscript><style>html.tv-gate body{visibility:visible}</style></noscript>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" defer></script>
+<script src="assets/tv-config.js?v=20260914d" defer></script>
+<script src="assets/tv-supabase.js?v=20260914d" defer></script>
+<script src="assets/tv-alerts.js?v=20260914d" defer></script>
+<script src="assets/tv-ui.js?v=20260914d" defer></script>
+<script src="assets/tv-auth.js?v=20260914d" defer></script>
+<script src="assets/tv-data.js?v=20260914d" defer></script>
+<script src="assets/tv-actions.js?v=20260914d" defer></script>
+<script src="assets/tv-page.js?v=20260914d" defer></script>
+<script src="assets/tv-shell.js?v=20260914d" defer></script>
+<script src="assets/pages/settings.js?v=20260914d" defer></script>
+</head>
+<body data-page="settings" data-title="Settings" data-section="Account">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app">
+  <main class="main" id="main">
+    <div class="page">
+
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Account</p>
+          <h1>Settings</h1>
+          <p class="sub">Your profile, security, preferences and plan.</p>
+        </div>
+      </div>
+
+      <div class="grid-main">
+        <div class="stack">
+
+          <section class="card">
+            <div class="card-head"><h2>Your profile</h2></div>
+            <div class="card-body">
+              <div id="avatarBlock" style="display:flex;align-items:center;gap:var(--s4);margin-bottom:var(--s5)"></div>
+              <div class="modal-slot" id="profileSlot"></div>
+              <form id="profileForm" novalidate>
+                <div class="form-grid" id="profileFields"></div>
+                <div style="display:flex;gap:var(--s2);margin-top:var(--s4)">
+                  <button class="btn btn-primary" type="submit" id="saveProfileBtn">Save profile</button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2>Security</h2></div>
+            <div class="list">
+              <div class="list-row">
+                <span class="lead" id="icoPw"></span>
+                <span class="body"><b>Password</b><span>Change the password you sign in with.</span></span>
+                <span class="tail">
+                  <button class="btn btn-secondary btn-sm" type="button" id="changePwBtn">Change</button>
+                </span>
+              </div>
+              <div class="list-row">
+                <span class="lead" id="icoMail"></span>
+                <span class="body"><b>Email address</b><span id="emailLine">—</span></span>
+                <span class="tail">
+                  <button class="btn btn-secondary btn-sm" type="button" id="changeEmailBtn">Change</button>
+                </span>
+              </div>
+              <div class="list-row">
+                <span class="lead" id="icoOut"></span>
+                <span class="body"><b>Sign out</b><span>End this session on this device.</span></span>
+                <span class="tail">
+                  <button class="btn btn-secondary btn-sm" type="button" id="signOutBtn">Sign out</button>
+                </span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Danger zone</h2>
+              <div class="right"><span class="hint">These cannot be undone</span></div>
+            </div>
+            <div class="list">
+              <div class="list-row">
+                <span class="lead" id="icoReset"></span>
+                <span class="body"><b>Clear all my data</b>
+                  <span>Removes every property, room, tenant and payment on this account.</span></span>
+                <span class="tail">
+                  <button class="btn btn-danger btn-sm" type="button" id="resetBtn">Clear data</button>
+                </span>
+              </div>
+              <div class="list-row">
+                <span class="lead" id="icoDelete"></span>
+                <span class="body"><b>Delete my account</b>
+                  <span>Permanently closes your Tenant Vision account.</span></span>
+                <span class="tail">
+                  <button class="btn btn-danger btn-sm" type="button" id="deleteBtn">Delete account</button>
+                </span>
+              </div>
+            </div>
+          </section>
+
+        </div>
+
+        <div class="stack">
+
+          <section class="card" id="plan">
+            <div class="card-head"><h2>Your plan</h2></div>
+            <div class="card-body" id="planBody"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2>Preferences</h2></div>
+            <div class="card-body">
+              <div class="field">
+                <label class="field-label" for="language">Language</label>
+                <div class="field-input">
+                  <select id="language">
+                    <option value="en">English</option>
+                    <option value="sw">Kiswahili</option>
+                  </select>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+                <p class="field-hint">Applies to the Android app. The web app is English only for now.</p>
+              </div>
+
+              <div class="field">
+                <label class="switch">
+                  <input type="checkbox" id="notifications">
+                  <span class="track"></span>
+                  <span>Rent reminders on my phone</span>
+                </label>
+                <p class="field-hint">Controls the Android app's daily rent notifications.</p>
+              </div>
+
+              <div class="field" id="freqField">
+                <label class="field-label" for="frequency">How often</label>
+                <div class="field-input">
+                  <select id="frequency">
+                    <option value="every_morning">Every morning</option>
+                    <option value="twice_daily">Twice a day</option>
+                    <option value="weekly_sunday">Once a week (Sunday)</option>
+                  </select>
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2>Your portfolio</h2></div>
+            <div class="list" id="portfolioList"></div>
+          </section>
+
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Create account · Tenant Vision</title>
+<meta name="description" content="Create your free Tenant Vision landlord account.">
+<link rel="icon" href="assets/logo_icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/tv.css?v=20260914d">
+<link rel="stylesheet" href="assets/tv-site.css?v=20260914d">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" defer></script>
+<script src="assets/tv-config.js?v=20260914d" defer></script>
+<script src="assets/tv-supabase.js?v=20260914d" defer></script>
+<script src="assets/tv-alerts.js?v=20260914d" defer></script>
+<script src="assets/tv-ui.js?v=20260914d" defer></script>
+<script src="assets/tv-auth.js?v=20260914d" defer></script>
+</head>
+<body>
+<a class="skip" href="#signupForm">Skip to the sign-up form</a>
+
+<div class="auth">
+  <div class="auth-media">
+    <img src="assets/real_house2.jpg" alt="A rental property in Dar es Salaam">
+    <div class="badge">
+      <img src="assets/logo_wordmark.png" alt="Tenant Vision">
+      <b>Stop guessing who has paid</b>
+      <span>Free for your first property. No card, no setup fee.</span>
+    </div>
+  </div>
+
+  <div class="auth-panel">
+    <div class="auth-card">
+      <a class="auth-brand" href="index.html" aria-label="Tenant Vision home">
+        <img src="assets/logo_wordmark.png" alt="Tenant Vision">
+      </a>
+      <h1>Create your account</h1>
+      <p class="sub">Free for one property. Upgrade only when you grow.</p>
+
+      <div class="auth-slot" id="authSlot"></div>
+
+      <!-- success state, shown instead of the form once the account exists -->
+      <div id="doneState" hidden>
+        <div class="empty" style="padding:var(--s8) 0">
+          <div class="ico" id="doneIcon"></div>
+          <h3 id="doneTitle">Check your inbox</h3>
+          <p id="doneText"></p>
+          <a class="btn btn-primary" href="login.html">Go to sign in</a>
+        </div>
+      </div>
+
+      <div id="formState">
+        <button class="oauth-btn" type="button" id="googleBtn">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path fill="#4285F4" d="M23.06 12.25c0-.78-.07-1.53-.2-2.25H12v4.51h6.2a5.3 5.3 0 0 1-2.3 3.48v2.88h3.72c2.18-2 3.44-4.96 3.44-8.62z"/>
+            <path fill="#34A853" d="M12 23.5c3.1 0 5.7-1.03 7.6-2.78l-3.72-2.88c-1.03.69-2.35 1.1-3.88 1.1-2.98 0-5.5-2.01-6.4-4.72H1.75v2.97A11.5 11.5 0 0 0 12 23.5z"/>
+            <path fill="#FBBC05" d="M5.6 14.22a6.9 6.9 0 0 1 0-4.44V6.81H1.75a11.5 11.5 0 0 0 0 10.38l3.85-2.97z"/>
+            <path fill="#EA4335" d="M12 4.75c1.68 0 3.19.58 4.38 1.72l3.28-3.28C17.7 1.32 15.1.25 12 .25A11.5 11.5 0 0 0 1.75 6.81l3.85 2.97C6.5 6.76 9.02 4.75 12 4.75z"/>
+          </svg>
+          <span>Continue with Google</span>
+        </button>
+
+        <div class="auth-div">or sign up with email</div>
+
+        <form id="signupForm" novalidate>
+          <div class="field" id="nameField">
+            <label class="field-label" for="fullName">Full name</label>
+            <div class="field-input">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.4"/><path d="M5 20c0-3.8 3.2-6 7-6s7 2.2 7 6"/></svg>
+              <input id="fullName" name="fullName" type="text" autocomplete="name" placeholder="Asha Mwinyi" required>
+            </div>
+          </div>
+
+          <div class="field" id="emailField">
+            <label class="field-label" for="email">Email address</label>
+            <div class="field-input">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+              <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.co.tz" required>
+            </div>
+          </div>
+
+          <div class="field" id="phoneField">
+            <label class="field-label" for="phone">Phone number <span style="color:var(--text-3);font-weight:400">(optional)</span></label>
+            <div class="field-input">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a12 12 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2.2 2A17 17 0 0 1 3 5.2 2 2 0 0 1 5 3z"/></svg>
+              <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+255 7xx xxx xxx">
+            </div>
+          </div>
+
+          <div class="field" id="passwordField">
+            <label class="field-label" for="password">Password</label>
+            <div class="field-input">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <input id="password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" required>
+              <button class="pw-toggle" type="button" aria-label="Show password" data-pw="password">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+            <div class="pw-meter" id="pwMeter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+            <p class="pw-note" id="pwNote">Use 8 or more characters, with a number and a capital letter.</p>
+          </div>
+
+          <div class="field" id="confirmField">
+            <label class="field-label" for="confirm">Confirm password</label>
+            <div class="field-input">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+              <input id="confirm" name="confirm" type="password" autocomplete="new-password" placeholder="Type it again" required>
+              <button class="pw-toggle" type="button" aria-label="Show password" data-pw="confirm">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+              </button>
+            </div>
+          </div>
+
+          <div class="field" id="regionField">
+            <label class="field-label" for="region">Region <span style="color:var(--text-3);font-weight:400">(optional)</span></label>
+            <div class="field-input">
+              <select id="region" name="region">
+                <option value="">Prefer not to say</option>
+                <option>Dar es Salaam</option>
+                <option>Arusha</option>
+                <option>Dodoma</option>
+                <option>Mwanza</option>
+                <option>Tanga</option>
+                <option>Mbeya</option>
+                <option>Morogoro</option>
+                <option>Zanzibar</option>
+                <option>Other</option>
+              </select>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </div>
+          </div>
+
+          <div class="field" id="roleField">
+            <label class="field-label" for="role">Your role <span style="color:var(--text-3);font-weight:400">(optional)</span></label>
+            <div class="field-input">
+              <select id="role" name="role">
+                <option>Landlord</option>
+                <option>Property Manager</option>
+                <option>Real Estate Agent</option>
+                <option>Other</option>
+              </select>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+            </div>
+          </div>
+
+          <div class="auth-row" id="termsField" style="align-items:flex-start">
+            <label style="align-items:flex-start;line-height:1.5">
+              <input type="checkbox" id="terms" style="margin-top:2px">
+              <span>I agree to the <a href="#terms">Terms of Service</a> and <a href="#privacy">Privacy Policy</a>.</span>
+            </label>
+          </div>
+
+          <button class="btn btn-primary auth-submit" type="submit" id="submitBtn">Create account</button>
+        </form>
+
+        <p class="auth-foot">Already have an account? <a href="login.html">Sign in</a></p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* Deferred modules (TVAuth, TVUI, TVAlert) execute after parsing but before
+   DOMContentLoaded, so waiting for it guarantees they are defined. */
+document.addEventListener("DOMContentLoaded", function () {
+  "use strict";
+
+  var slot = document.getElementById("authSlot");
+  var form = document.getElementById("signupForm");
+  var pwEl = document.getElementById("password");
+  var confirmEl = document.getElementById("confirm");
+
+  TVAuth.redirectIfAuthed();
+
+  /* A failed Google sign-up redirects back here with error params. */
+  var oauthError = TVAuth.urlError();
+  if (oauthError) {
+    TVAlert.error(slot, {
+      label: "Sign-up Error",
+      message: TVAuth.friendly(
+        oauthError.error_description || oauthError.error_code || oauthError.error
+      ),
+      onDismiss: false
+    });
+    history.replaceState(null, "", window.location.pathname);
+  }
+
+  /* ---- show / hide password, on both fields ---- */
+  document.querySelectorAll("[data-pw]").forEach(function (btn) {
+    btn.addEventListener("click", function () {
+      var input = document.getElementById(btn.dataset.pw);
+      var show = input.type === "password";
+      input.type = show ? "text" : "password";
+      btn.setAttribute("aria-label", show ? "Hide password" : "Show password");
+    });
+  });
+
+  /* ---- password strength ----
+     A port of PasswordStrengthChecker in the legacy app
+     (lib/src/utils/password_strength.dart): score the four requirements, and
+     refuse to submit while the result is still "weak". */
+  var LEVELS = ["weak", "fair", "good", "strong"];
+  var NOTES = {
+    weak: "Too easy to guess — add length, a number and a capital letter.",
+    fair: "Getting there. Add a number or a symbol.",
+    good: "Good password.",
+    strong: "Strong password."
+  };
+
+  function strength(pw) {
+    if (!pw) return -1;
+    var score = 0;
+    if (pw.length >= 8) score++;
+    if (pw.length >= 12) score++;
+    if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score++;
+    if (/\d/.test(pw)) score++;
+    if (/[^\w\s]/.test(pw)) score++;
+    if (pw.length < 8) return 0;            /* never better than weak under 8 */
+    return Math.min(3, Math.max(0, score - 1));
+  }
+
+  var meter = document.getElementById("pwMeter");
+  var note = document.getElementById("pwNote");
+
+  pwEl.addEventListener("input", function () {
+    var s = strength(pwEl.value);
+    var bars = meter.querySelectorAll("i");
+    meter.className = "pw-meter" + (s >= 0 ? " is-" + LEVELS[s] : "");
+    bars.forEach(function (bar, i) {
+      bar.classList.toggle("on", s >= 0 && i <= s);
+    });
+    note.textContent = s < 0
+      ? "Use 8 or more characters, with a number and a capital letter."
+      : NOTES[LEVELS[s]];
+  });
+
+  /* ---- validation ---- */
+  function validate() {
+    var name = document.getElementById("fullName").value.trim();
+    var email = document.getElementById("email").value.trim();
+    var pw = pwEl.value;
+    var confirm = confirmEl.value;
+    var terms = document.getElementById("terms").checked;
+    var ok = true;
+
+    function set(field, label, message) {
+      TVAlert.field(field, label, message || false);
+      if (message) ok = false;
+    }
+
+    set("#nameField", "Name Error", name ? false : "Enter your full name.");
+    set("#emailField", "Email Error",
+      /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? false
+        : (email ? "Enter a valid email address." : "Enter your email address."));
+    set("#passwordField", "Password Error",
+      !pw ? "Choose a password."
+        : pw.length < 8 ? "Use at least 8 characters."
+        : strength(pw) === 0 ? "That password is too easy to guess."
+        : false);
+    set("#confirmField", "Confirm Error",
+      !confirm ? "Type your password again."
+        : confirm !== pw ? "The two passwords do not match."
+        : false);
+    set("#termsField", "Terms Error",
+      terms ? false : "Accept the terms to continue.");
+
+    return ok;
+  }
+
+  /* ---- submit ---- */
+  form.addEventListener("submit", function (e) {
+    e.preventDefault();
+    slot.innerHTML = "";
+    if (!validate()) return;
+
+    var email = document.getElementById("email").value.trim();
+
+    TVUI.busy(document.getElementById("submitBtn"), "Creating account…", function () {
+      return TVAuth.signUp({
+        email: email,
+        password: pwEl.value,
+        fullName: document.getElementById("fullName").value.trim(),
+        phone: document.getElementById("phone").value.trim(),
+        region: document.getElementById("region").value,
+        role: document.getElementById("role").value
+      })
+        .then(function (result) {
+          if (result.session) {
+            /* Email confirmation is off, so the account is live immediately. */
+            window.location.href = TV_CONFIG.HOME_PAGE;
+            return;
+          }
+          /* Confirmation is on: say so clearly instead of pretending to work. */
+          showConfirmState(email);
+        })
+        .catch(function (err) {
+          slot.innerHTML = "";
+          TVAlert.error(slot, {
+            label: "Sign-up Error",
+            message: TVAuth.friendly(err),
+            onDismiss: false
+          });
+        });
+    });
+  });
+
+  function showConfirmState(email) {
+    document.getElementById("formState").hidden = true;
+    document.getElementById("doneState").hidden = false;
+    document.getElementById("doneIcon").innerHTML = TVUI.icon("mail");
+    document.getElementById("doneTitle").textContent = "Check your inbox";
+    document.getElementById("doneText").textContent =
+      "We sent a confirmation link to " + email +
+      ". Click it to activate your account, then sign in.";
+  }
+
+  /* ---- Google ---- */
+  document.getElementById("googleBtn").addEventListener("click", function () {
+    slot.innerHTML = "";
+    TVUI.busy(this, "Connecting…", function () {
+      return TVAuth.signInWithGoogle().catch(function (err) {
+        TVAlert.error(slot, {
+          label: "Google Sign-up Error",
+          message: TVAuth.friendly(err),
+          onDismiss: false
+        });
+      });
+    });
+  });
+});
+</script>
+</body>
+</html>

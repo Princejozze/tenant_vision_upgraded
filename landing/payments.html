@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Payments · Tenant Vision</title>
+<meta name="description" content="Every payment received, with its receipt number.">
+<link rel="icon" href="assets/logo_icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/tv.css?v=20260914d">
+<script>
+  document.documentElement.classList.add('tv-gate');
+  setTimeout(function () { document.documentElement.classList.remove('tv-gate'); }, 5000);
+</script>
+<noscript><style>html.tv-gate body{visibility:visible}</style></noscript>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" defer></script>
+<script src="assets/tv-config.js?v=20260914d" defer></script>
+<script src="assets/tv-supabase.js?v=20260914d" defer></script>
+<script src="assets/tv-alerts.js?v=20260914d" defer></script>
+<script src="assets/tv-ui.js?v=20260914d" defer></script>
+<script src="assets/tv-auth.js?v=20260914d" defer></script>
+<script src="assets/tv-data.js?v=20260914d" defer></script>
+<script src="assets/tv-actions.js?v=20260914d" defer></script>
+<script src="assets/tv-page.js?v=20260914d" defer></script>
+<script src="assets/tv-shell.js?v=20260914d" defer></script>
+<script src="assets/pages/payments.js?v=20260914d" defer></script>
+</head>
+<body data-page="payments" data-title="Payments" data-section="Money">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app">
+  <main class="main" id="main">
+    <div class="page">
+
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Money</p>
+          <h1>Payments</h1>
+          <p class="sub" id="pageSub">Every payment received, newest first. Open a row for its receipt.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-secondary" type="button" id="exportBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+            Export
+          </button>
+          <button class="btn btn-primary" type="button" id="addBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Record payment
+          </button>
+        </div>
+      </div>
+
+      <div id="banner"></div>
+
+      <div class="stats" id="stats"></div>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>All payments</h2>
+          <div class="right">
+            <span class="hint" id="countHint"></span>
+            <button class="btn btn-secondary btn-sm" type="button" id="filterBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>
+              <span id="filterLabel">Filter</span>
+            </button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="tv">
+            <caption class="sr">All payments with receipt number, tenant, method and amount</caption>
+            <thead>
+              <tr>
+                <th scope="col"><button type="button" class="th-sort" data-sort="receipt_number">Receipt</button></th>
+                <th scope="col"><button type="button" class="th-sort" data-sort="tenantName">Tenant</button></th>
+                <th scope="col">Property</th>
+                <th scope="col">Room</th>
+                <th scope="col">Method</th>
+                <th scope="col"><button type="button" class="th-sort" data-sort="payment_date">Date</button></th>
+                <th scope="col"><button type="button" class="th-sort" data-sort="amount">Amount</button></th>
+                <th scope="col"><span class="sr">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+        <div class="card-foot" id="foot" hidden>
+          <div class="pager">
+            <span id="pagerLabel"></span>
+            <span class="spacer"></span>
+            <button class="btn btn-secondary btn-sm" type="button" id="prevBtn" disabled>Previous</button>
+            <button class="btn btn-secondary btn-sm" type="button" id="nextBtn">Next</button>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

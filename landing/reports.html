@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reports · Tenant Vision</title>
+<meta name="description" content="Income, expenses and net profit by month or year.">
+<link rel="icon" href="assets/logo_icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/tv.css?v=20260914d">
+<script>
+  document.documentElement.classList.add('tv-gate');
+  setTimeout(function () { document.documentElement.classList.remove('tv-gate'); }, 5000);
+</script>
+<noscript><style>html.tv-gate body{visibility:visible}</style></noscript>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" defer></script>
+<script src="assets/tv-config.js?v=20260914d" defer></script>
+<script src="assets/tv-supabase.js?v=20260914d" defer></script>
+<script src="assets/tv-alerts.js?v=20260914d" defer></script>
+<script src="assets/tv-ui.js?v=20260914d" defer></script>
+<script src="assets/tv-auth.js?v=20260914d" defer></script>
+<script src="assets/tv-data.js?v=20260914d" defer></script>
+<script src="assets/tv-actions.js?v=20260914d" defer></script>
+<script src="assets/tv-page.js?v=20260914d" defer></script>
+<script src="assets/tv-shell.js?v=20260914d" defer></script>
+<script src="assets/pages/reports.js?v=20260914d" defer></script>
+</head>
+<body data-page="reports" data-title="Reports" data-section="Money">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app">
+  <main class="main" id="main">
+    <div class="page">
+
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Money</p>
+          <h1>Reports</h1>
+          <p class="sub" id="pageSub">Income from receipts, expenses you record, and what is left.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-secondary" type="button" id="exportBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+            Export
+          </button>
+          <button class="btn btn-primary" type="button" id="addExpenseBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add expense
+          </button>
+        </div>
+      </div>
+
+      <div class="stats" id="stats"></div>
+
+      <section class="card" style="margin-bottom:var(--s6)">
+        <div class="card-head">
+          <h2>Income and expenses</h2>
+          <div class="right">
+            <div class="seg" id="periodSeg" role="group" aria-label="Reporting period">
+              <button type="button" class="on" data-period="monthly">Monthly</button>
+              <button type="button" data-period="yearly">Yearly</button>
+            </div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table class="tv">
+            <caption class="sr">Income, expenses and net profit per period</caption>
+            <thead>
+              <tr>
+                <th scope="col" id="periodCol">Month</th>
+                <th scope="col">Payments</th>
+                <th scope="col">Income</th>
+                <th scope="col">Expenses</th>
+                <th scope="col">Net profit</th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <div class="grid-2">
+        <section class="card">
+          <div class="card-head">
+            <h2>Expenses</h2>
+            <div class="right"><span class="hint" id="expenseHint"></span></div>
+          </div>
+          <div class="table-wrap compact">
+            <table class="tv" style="min-width:0">
+              <caption class="sr">Recorded expenses</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Date</th>
+                  <th scope="col">Category</th>
+                  <th scope="col">Property</th>
+                  <th scope="col">Amount</th>
+                  <th scope="col"><span class="sr">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="expenseRows"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="card">
+          <div class="card-head"><h2>Income by property</h2></div>
+          <div class="table-wrap compact">
+            <table class="tv" style="min-width:0">
+              <caption class="sr">Total collected per property</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Property</th>
+                  <th scope="col">Collected</th>
+                  <th scope="col">Outstanding</th>
+                  <th scope="col">Share</th>
+                </tr>
+              </thead>
+              <tbody id="byPropertyRows"></tbody>
+            </table>
+          </div>
+        </section>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

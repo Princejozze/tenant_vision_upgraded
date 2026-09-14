@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard · Tenant Vision</title>
+<meta name="description" content="Rent collected, rooms let and who still owes — at a glance.">
+<link rel="icon" href="assets/logo_icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/tv.css?v=20260914d">
+<script>
+  document.documentElement.classList.add('tv-gate');
+  setTimeout(function () { document.documentElement.classList.remove('tv-gate'); }, 5000);
+</script>
+<noscript><style>html.tv-gate body{visibility:visible}</style></noscript>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" defer></script>
+<script src="assets/tv-config.js?v=20260914d" defer></script>
+<script src="assets/tv-supabase.js?v=20260914d" defer></script>
+<script src="assets/tv-alerts.js?v=20260914d" defer></script>
+<script src="assets/tv-ui.js?v=20260914d" defer></script>
+<script src="assets/tv-auth.js?v=20260914d" defer></script>
+<script src="assets/tv-data.js?v=20260914d" defer></script>
+<script src="assets/tv-actions.js?v=20260914d" defer></script>
+<script src="assets/tv-page.js?v=20260914d" defer></script>
+<script src="assets/tv-shell.js?v=20260914d" defer></script>
+<script src="assets/pages/dashboard.js?v=20260914d" defer></script>
+</head>
+<body data-page="dashboard" data-title="Dashboard" data-section="Overview">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app">
+  <main class="main" id="main">
+    <div class="page">
+
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Overview</p>
+          <h1 id="greeting">Welcome back</h1>
+          <p class="sub" id="pageSub">Loading your portfolio…</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-secondary" type="button" id="remindAllBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M10.3 21a2 2 0 0 0 3.4 0"/></svg>
+            Send reminders
+          </button>
+          <button class="btn btn-primary" type="button" id="recordBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Record payment
+          </button>
+        </div>
+      </div>
+
+      <!-- the overdue banner renders here when there is something to say -->
+      <div id="banner"></div>
+
+      <div class="stats" id="stats"></div>
+
+      <section class="card" style="margin-bottom:var(--s6)">
+        <div class="card-head"><h2>Quick actions</h2></div>
+        <div class="card-body">
+          <div class="tiles" id="tiles"></div>
+        </div>
+      </section>
+
+      <div class="grid-main">
+        <div class="stack">
+          <section class="card">
+            <div class="card-head">
+              <h2>Property performance</h2>
+              <div class="right"><a class="link" href="properties.html">All properties</a></div>
+            </div>
+            <div class="table-wrap compact">
+              <table class="tv">
+                <caption class="sr">Each property with occupancy, rent value and arrears</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Property</th>
+                    <th scope="col">Occupancy</th>
+                    <th scope="col">Rooms</th>
+                    <th scope="col">Rent value</th>
+                    <th scope="col">Arrears</th>
+                  </tr>
+                </thead>
+                <tbody id="perfRows"></tbody>
+              </table>
+            </div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Recent receipts</h2>
+              <div class="right"><a class="link" href="payments.html">All payments</a></div>
+            </div>
+            <div class="table-wrap compact">
+              <table class="tv">
+                <caption class="sr">The most recent payments received</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Receipt</th>
+                    <th scope="col">Tenant</th>
+                    <th scope="col">Method</th>
+                    <th scope="col">Date</th>
+                    <th scope="col">Amount</th>
+                  </tr>
+                </thead>
+                <tbody id="receiptRows"></tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+
+        <div class="stack">
+          <section class="card">
+            <div class="card-head">
+              <h2>Needs collecting</h2>
+              <div class="right"><a class="link" href="overdue.html">See all</a></div>
+            </div>
+            <div class="list" id="collectList"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Vacant rooms</h2>
+              <div class="right"><a class="link" href="rooms.html">All rooms</a></div>
+            </div>
+            <div class="list" id="vacantList"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2>Leases ending soon</h2></div>
+            <div class="list" id="leaseList"></div>
+          </section>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

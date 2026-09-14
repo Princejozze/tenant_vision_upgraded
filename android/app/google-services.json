@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "34852440749",
+    "project_id": "tenant-database-dd733",
+    "storage_bucket": "tenant-database-dd733.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:34852440749:android:2f8ac1a7ab1b109cb15424",
+        "android_client_info": {
+          "package_name": "com.example.myapp"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "34852440749-050elbjug4rgcbi20riamgivdqc3aa9e.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.example.myapp",
+            "certificate_hash": "43caaa74e00eafe0fe92b98758af9eae1de5c6ec"
+          }
+        },
+        {
+          "client_id": "34852440749-13q9rar185r16ipcfbpuknbv4eo017fa.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBnw_GIgPB-EzI9YlGxLvCh_MDbShXIISA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "34852440749-13q9rar185r16ipcfbpuknbv4eo017fa.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utilities · Tenant Vision</title>
+<meta name="description" content="Split water and electricity bills between tenants.">
+<link rel="icon" href="assets/logo_icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/tv.css?v=20260914d">
+<script>
+  document.documentElement.classList.add('tv-gate');
+  setTimeout(function () { document.documentElement.classList.remove('tv-gate'); }, 5000);
+</script>
+<noscript><style>html.tv-gate body{visibility:visible}</style></noscript>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" defer></script>
+<script src="assets/tv-config.js?v=20260914d" defer></script>
+<script src="assets/tv-supabase.js?v=20260914d" defer></script>
+<script src="assets/tv-alerts.js?v=20260914d" defer></script>
+<script src="assets/tv-ui.js?v=20260914d" defer></script>
+<script src="assets/tv-auth.js?v=20260914d" defer></script>
+<script src="assets/tv-data.js?v=20260914d" defer></script>
+<script src="assets/tv-actions.js?v=20260914d" defer></script>
+<script src="assets/tv-page.js?v=20260914d" defer></script>
+<script src="assets/tv-shell.js?v=20260914d" defer></script>
+<script src="assets/pages/utilities.js?v=20260914d" defer></script>
+</head>
+<body data-page="utilities" data-title="Utilities" data-section="Property">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app">
+  <main class="main" id="main">
+    <div class="page">
+
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Property</p>
+          <h1>Utilities</h1>
+          <p class="sub" id="pageSub">Split a shared water or electricity bill between the tenants in a house.</p>
+        </div>
+        <div class="actions">
+          <button class="btn btn-secondary" type="button" id="addTypeBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            Add utility type
+          </button>
+          <button class="btn btn-primary" type="button" id="addBillBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>
+            New bill
+          </button>
+        </div>
+      </div>
+
+      <div class="stats" id="stats"></div>
+
+      <div class="tabs" id="tabs" role="tablist">
+        <button type="button" class="on" data-tab="bills" role="tab">Bills</button>
+        <button type="button" data-tab="types" role="tab">Utility types</button>
+      </div>
+
+      <section class="card" id="billsPanel">
+        <div class="card-head">
+          <h2>Bills</h2>
+          <div class="right">
+            <span class="hint" id="billHint"></span>
+            <button class="btn btn-secondary btn-sm" type="button" id="houseFilterBtn">
+              <span id="houseFilterLabel">All properties</span>
+            </button>
+          </div>
+        </div>
+        <div class="list" id="billList"></div>
+      </section>
+
+      <section class="card" id="typesPanel" hidden>
+        <div class="card-head">
+          <h2>Utility types</h2>
+          <div class="right"><span class="hint">What you can bill for, per property</span></div>
+        </div>
+        <div class="table-wrap compact">
+          <table class="tv" style="min-width:0">
+            <caption class="sr">Utility types defined per property</caption>
+            <thead>
+              <tr>
+                <th scope="col">Utility</th>
+                <th scope="col">Property</th>
+                <th scope="col">How it splits</th>
+                <th scope="col">Default amount</th>
+                <th scope="col">Status</th>
+                <th scope="col"><span class="sr">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="typeRows"></tbody>
+          </table>
+        </div>
+      </section>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

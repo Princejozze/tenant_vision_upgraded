@@ -1,0 +1,5 @@
+# Temporary Workbench
+All intermediate scraped data, logs, and temporary files belong here.
+*
+!.gitignore
+!README.md
