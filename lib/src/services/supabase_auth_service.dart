@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import '../utils/app_errors.dart';
 import 'supabase_config.dart';
 
 /// Authentication and the landlord's profile row.
@@ -254,43 +255,8 @@ class SupabaseAuthService extends ChangeNotifier {
 
 /// Turns a Supabase/Postgrest error into a sentence a landlord can act on.
 ///
-/// Deliberately the same wording as `friendly()` in
-/// `landing/assets/tv-auth.js`, so the Android app and the web app never
-/// describe the same failure two different ways.
-String friendlyAuthMessage(Object error) {
-  final raw = error is AuthException
-      ? error.message
-      : error is PostgrestException
-          ? error.message
-          : error.toString();
-
-  final checks = <RegExp, String>{
-    RegExp('invalid login credentials', caseSensitive: false):
-        'That email and password do not match. Check both and try again.',
-    RegExp('email not confirmed', caseSensitive: false):
-        'Your email address has not been confirmed yet. Check your inbox for the confirmation link.',
-    RegExp('already registered', caseSensitive: false):
-        'An account already exists for that email address. Try signing in instead.',
-    RegExp('password should be at least', caseSensitive: false):
-        'Your password is too short — use at least 8 characters.',
-    RegExp('weak password', caseSensitive: false):
-        'That password is too easy to guess. Mix in numbers and symbols.',
-    RegExp('invalid email|unable to validate email', caseSensitive: false):
-        'That email address is not valid.',
-    RegExp('user not found', caseSensitive: false):
-        'No account found for that email address.',
-    RegExp('provider is not enabled', caseSensitive: false):
-        'Google sign-in is not switched on for this project yet. Use your email and password.',
-    RegExp('rate limit|for security purposes', caseSensitive: false):
-        'Too many attempts. Wait a moment and try again.',
-    RegExp('row-level security|permission denied', caseSensitive: false):
-        'You do not have access to that. Try signing in again.',
-    RegExp('socket|network|failed host lookup', caseSensitive: false):
-        'Could not reach the server. Check your internet connection and try again.',
-  };
-
-  for (final entry in checks.entries) {
-    if (entry.key.hasMatch(raw)) return entry.value;
-  }
-  return raw;
-}
+/// A coded error (`PLAN_LIMIT: …`, `INVALID: …`) comes back as its sentence
+/// with the code taken off; anything else is translated with the same wording
+/// as `friendly()` in `landing/assets/tv-auth.js`. See [AppError], which also
+/// keeps the code for callers that need to branch on it.
+String friendlyAuthMessage(Object error) => AppError.from(error).message;

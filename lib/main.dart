@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
 import 'src/services/expense_service.dart';
 import 'src/services/language_service.dart';
 import 'src/services/reminder_service.dart';
+import 'src/services/subscription_service.dart';
 import 'src/services/supabase_auth_service.dart';
+import 'src/services/notification_service.dart';
+import 'src/services/sms_service.dart';
 import 'src/services/supabase_config.dart';
 import 'src/services/supabase_house_service.dart';
 import 'src/services/supabase_tenant_service.dart';
 import 'src/services/supabase_payment_service.dart';
 import 'src/services/supabase_utility_service.dart';
 
+import 'src/theme/app_theme.dart';
 import 'src/widgets/responsive_scaffold.dart';
 import 'src/screens/dashboard_screen.dart';
 import 'src/screens/properties_screen.dart';
@@ -20,14 +23,17 @@ import 'src/screens/payments_screen.dart';
 import 'src/screens/auth/auth_gate.dart';
 import 'src/screens/settings_screen.dart';
 import 'src/screens/reports_screen.dart';
-import 'src/screens/support_screen.dart';
+import 'src/screens/tenant_history_screen.dart';
+import 'src/screens/overdue_screen.dart';
 import 'src/screens/utilities_screen.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  // Initialize Supabase Link
   await SupabaseConfig.initialize();
+  // Sets up the channel and timezone only. The permission prompt comes
+  // later, when a reminder is first actually worth sending.
+  await NotificationService.init();
 
   runApp(
     MultiProvider(
@@ -42,6 +48,8 @@ Future<void> main() async {
         ChangeNotifierProvider(create: (_) => SupabaseUtilityService()),
         ChangeNotifierProvider(create: (_) => ExpenseService()),
         ChangeNotifierProvider(create: (_) => ReminderService()),
+        ChangeNotifierProvider(create: (_) => SubscriptionService()),
+        ChangeNotifierProvider(create: (_) => SmsService()),
         // Language reads the choice off the landlord profile, so it depends on
         // the auth service rather than holding its own copy.
         ChangeNotifierProxyProvider<SupabaseAuthService, LanguageService>(
@@ -59,56 +67,41 @@ class UpgradedTenantVisionApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const seedColor = Color(0xFF4F46E5); // Indigo accent
-
-    final textTheme = GoogleFonts.interTextTheme(Theme.of(context).textTheme);
+    // Watched here, at the root, on purpose.
+    //
+    // tr() reads the live LanguageService without a BuildContext, which keeps
+    // several hundred call sites from having to thread one through. The cost
+    // of that is that nothing below would know to rebuild when the language
+    // changes — so the whole tree is rebuilt from here instead, and every
+    // tr() in it is re-evaluated at once. Switching to Kiswahili changes the
+    // app immediately rather than on the next navigation.
+    //
+    // The key forces it: MaterialApp would otherwise reuse the same element
+    // and keep the old strings in already-built subtrees.
+    final language = context.watch<LanguageService>();
 
     return MaterialApp(
-      title: 'TenantVision Pro',
+      key: ValueKey(language.isSwahili),
+      title: 'Tenant Vision',
       debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        useMaterial3: true,
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: seedColor,
-          brightness: Brightness.light,
-        ),
-        textTheme: textTheme,
-        appBarTheme: AppBarTheme(
-          elevation: 0,
-          backgroundColor: Colors.white,
-          foregroundColor: const Color(0xFF1E293B),
-          titleTextStyle: GoogleFonts.outfit(
-            fontSize: 20,
-            fontWeight: FontWeight.bold,
-            color: const Color(0xFF0F172A),
-          ),
-        ),
-        cardTheme: CardThemeData(
-          elevation: 0,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          color: Colors.white,
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            elevation: 0,
-            backgroundColor: seedColor,
-            foregroundColor: Colors.white,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
-            textStyle: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 14),
-          ),
-        ),
-        outlinedButtonTheme: OutlinedButtonThemeData(
-          style: OutlinedButton.styleFrom(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            textStyle: GoogleFonts.inter(fontWeight: FontWeight.w600, fontSize: 13),
-          ),
-        ),
-      ),
+      theme: AppTheme.light,
       home: const AuthGate(child: MainNavigationShell()),
     );
   }
+}
+
+/// One page inside a section — a tab in the strip under the app bar.
+class _Page {
+  const _Page(this.label, this.builder);
+  final String label;
+  final Widget Function(BuildContext) builder;
+}
+
+/// One bottom-bar section, holding one or more pages.
+class _Section {
+  const _Section(this.title, this.pages);
+  final String title;
+  final List<_Page> pages;
 }
 
 class MainNavigationShell extends StatefulWidget {
@@ -119,37 +112,73 @@ class MainNavigationShell extends StatefulWidget {
 }
 
 class _MainNavigationShellState extends State<MainNavigationShell> {
-  int _selectedIndex = 0;
+  int _section = 0;
 
-  final List<String> _titles = [
-    'Executive Dashboard',
-    'Properties & Room Units',
-    'Tenant Lease Ledger',
-    'Payment Procedures & Receipts',
-    'Utilities',
-    'Reports',
-    'Help & Support',
-    'Settings',
-  ];
+  /// The sections, in the order of the bottom bar, mirroring the web sidebar.
+  ///
+  /// Titles are the web app's own page names. The old ones ("Executive
+  /// Dashboard", "Tenant Lease Ledger") described the same screens in words
+  /// the web app never uses, which is how one product ends up sounding like
+  /// two.
+  List<_Section> get _sections => [
+        _Section(tr('Dashboard'), [
+          _Page(tr('Dashboard'), (_) => DashboardScreen(
+                onNavigate: (i) => setState(() => _section = i),
+              )),
+        ]),
+        _Section(tr('Property'), [
+          _Page(tr('Properties'), (_) => const PropertiesScreen()),
+          _Page(tr('Utilities'), (_) => const UtilitiesScreen()),
+        ]),
+        _Section(tr('Tenants'), [
+          _Page(tr('Tenants'), (_) => const TenantsScreen()),
+          _Page(tr('History'), (_) => const TenantHistoryScreen()),
+        ]),
+        _Section(tr('Money'), [
+          _Page(tr('Payments'), (_) => const PaymentsScreen()),
+          // Between payments and reports on purpose: it is the page a landlord
+          // opens with a job to do, and burying it behind Reports would make
+          // the one urgent list the hardest to reach.
+          _Page(tr('Overdue'), (_) => const OverdueScreen()),
+          _Page(tr('Reports'), (_) => const ReportsScreen()),
+        ]),
+        _Section(tr('Account'), [
+          _Page(tr('Account'), (_) => const SettingsScreen()),
+        ]),
+      ];
 
   @override
   Widget build(BuildContext context) {
-    final screens = [
-      DashboardScreen(onNavigate: (index) => setState(() => _selectedIndex = index)),
-      const PropertiesScreen(),
-      const TenantsScreen(),
-      const PaymentsScreen(),
-      const UtilitiesScreen(),
-      const ReportsScreen(),
-      const SupportScreen(),
-      const SettingsScreen(),
-    ];
+    final section = _sections[_section];
+    final single = section.pages.length == 1;
 
-    return ResponsiveScaffold(
-      currentIndex: _selectedIndex,
-      onNavigationChanged: (index) => setState(() => _selectedIndex = index),
-      title: _titles[_selectedIndex],
-      body: screens[_selectedIndex],
+    if (single) {
+      return ResponsiveScaffold(
+        currentIndex: _section,
+        onNavigationChanged: (i) => setState(() => _section = i),
+        title: section.title,
+        body: section.pages.first.builder(context),
+      );
+    }
+
+    // A controller per section, keyed by index: without the key, moving from a
+    // two-tab section to a three-tab one reuses a controller whose length no
+    // longer matches and Flutter throws.
+    return DefaultTabController(
+      key: ValueKey(_section),
+      length: section.pages.length,
+      child: ResponsiveScaffold(
+        currentIndex: _section,
+        onNavigationChanged: (i) => setState(() => _section = i),
+        title: section.title,
+        bottom: TabBar(
+          isScrollable: false,
+          tabs: [for (final p in section.pages) Tab(text: p.label)],
+        ),
+        body: TabBarView(
+          children: [for (final p in section.pages) p.builder(context)],
+        ),
+      ),
     );
   }
 }

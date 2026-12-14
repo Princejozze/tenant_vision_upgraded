@@ -1,0 +1,54 @@
+# Line endings.
+#
+# Git for Windows defaults to core.autocrlf=true, which checks text files out
+# with CRLF. Two tools care about exact bytes:
+#   * tools/apply_migrations.mjs compares each migration's checksum with the
+#     one recorded when it was applied (it now tolerates CRLF/LF differences,
+#     but every machine should see the same bytes)
+#   * tools/build_site.mjs hashes inline <script>s for the Content-Security-Policy
+# so source files are stored and checked out with LF on every OS.
+* text=auto
+
+*.sql       text eol=lf
+*.mjs       text eol=lf
+*.js        text eol=lf
+*.ts        text eol=lf
+*.html      text eol=lf
+*.css       text eol=lf
+*.md        text eol=lf
+*.json      text eol=lf
+*.xml       text eol=lf
+*.yaml      text eol=lf
+*.yml       text eol=lf
+*.dart      text eol=lf
+*.sh        text eol=lf
+*.template  text eol=lf
+.env.example text eol=lf
+gradlew     text eol=lf
+
+# Windows scripts keep CRLF.
+*.bat       text eol=crlf
+*.cmd       text eol=crlf
+*.ps1       text eol=crlf
+
+# Vendored libraries are byte-for-byte copies of a published release (checked
+# against the npm tarball, and pinnable with an SRI hash). Never convert them.
+landing/assets/vendor/** -text
+
+# Binary.
+*.png       binary
+*.jpg       binary
+*.jpeg      binary
+*.gif       binary
+*.webp      binary
+*.ico       binary
+*.pdf       binary
+*.apk       binary
+*.aab       binary
+*.jar       binary
+*.jks       binary
+*.keystore  binary
+*.ttf       binary
+*.otf       binary
+*.woff      binary
+*.woff2     binary

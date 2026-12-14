@@ -4,6 +4,8 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../models/tenant.dart';
+import 'paged_query.dart';
+import 'supabase_auth_service.dart';
 import 'supabase_config.dart';
 
 /// Rent reminders over WhatsApp, SMS or email.
@@ -51,14 +53,15 @@ class ReminderService extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     try {
-      final response = await _client
+      // Paged: a plain select stops at 1000 rows without saying so.
+      _reminders = await fetchAllRows(() => _client
           .from('reminders')
           .select()
-          .order('sent_at', ascending: false);
-      _reminders = List<Map<String, dynamic>>.from(response as List);
+          .order('sent_at', ascending: false)
+          .order('id'));
       _errorMessage = null;
     } catch (e) {
-      _errorMessage = e.toString();
+      _errorMessage = friendlyAuthMessage(e);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -79,12 +82,8 @@ class ReminderService extends ChangeNotifier {
         '. Please pay when you can. Thank you.';
   }
 
-  static int _daysLate(Tenant tenant) {
-    if (tenant.balanceDue <= 0) return 0;
-    final due = tenant.nextDueDate;
-    final days = DateTime.now().difference(due).inDays;
-    return days < 0 ? 0 : days;
-  }
+  /// Same figure as daysLate() on the web — [Tenant.daysLate].
+  static int _daysLate(Tenant tenant) => tenant.daysLate;
 
   /// Opens the chosen app with the message ready to send, then records it.
   ///

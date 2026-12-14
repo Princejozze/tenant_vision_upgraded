@@ -67,7 +67,18 @@
     var msg = (err && err.message) || String(err);
     var rewritten = null;
 
-    if (/JWT expired|invalid claim|not authenticated/i.test(msg)) {
+    /* "JWT issued at future" is not an expiry and not a permissions problem, so
+       it fell through to the raw GoTrue wording. It means the token was signed
+       while this device's clock was ahead of the server's, so the server sees a
+       token stamped in a future it has not reached yet. Waiting does fix it —
+       the clock catches up — but signing in again mints a correctly stamped
+       token immediately, and the real repair is the device clock. */
+    if (/issued at future|iat.*future/i.test(msg)) {
+      rewritten =
+        "This device's clock is ahead of the server, so your sign-in looks " +
+        'like it came from the future. Check the date and time settings, then ' +
+        'sign in again.';
+    } else if (/JWT expired|invalid claim|not authenticated/i.test(msg)) {
       rewritten = 'Your session has expired. Sign in again to continue.';
     } else if (/Failed to fetch|NetworkError|network/i.test(msg)) {
       rewritten = 'Could not reach the server. Check your internet connection.';

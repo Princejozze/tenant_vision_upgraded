@@ -74,7 +74,9 @@ class Payment {
       'status': status.name,
       if (reference != null) 'reference': reference,
       if (orderTrackingId != null) 'order_tracking_id': orderTrackingId,
-      'payment_date': paymentDate.toIso8601String(),
+      // UTC, with its Z. A local DateTime serialises with no offset at all,
+      // and Postgres reads that as UTC — three hours late in Dar es Salaam.
+      'payment_date': paymentDate.toUtc().toIso8601String(),
       if (receiptNumber != null) 'receipt_number': receiptNumber,
       if (receiptUrl != null) 'receipt_url': receiptUrl,
       if (notes != null) 'notes': notes,
@@ -104,11 +106,18 @@ class Payment {
       ),
       reference: json['reference'] as String?,
       orderTrackingId: json['order_tracking_id'] as String?,
-      paymentDate: json['payment_date'] != null ? DateTime.parse(json['payment_date']) : DateTime.now(),
+      // Postgres sends timestamptz in UTC. Shown as parsed, a receipt for a
+      // payment taken at 15:00 in Dar es Salaam read 12:00 — every date on
+      // screen and on paper goes through local time instead.
+      paymentDate: json['payment_date'] != null
+          ? DateTime.parse(json['payment_date']).toLocal()
+          : DateTime.now(),
       receiptNumber: json['receipt_number'] as String?,
       receiptUrl: json['receipt_url'] as String?,
       notes: json['notes'] as String?,
-      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : DateTime.now(),
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at']).toLocal()
+          : DateTime.now(),
     );
   }
 }

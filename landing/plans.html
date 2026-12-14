@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plans · Tenant Vision</title>
+<meta name="description" content="Compare plans, see what you are using, and change plan.">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/tv.css?v=20261114a">
+<script>
+  document.documentElement.classList.add('tv-gate');
+  setTimeout(function () { document.documentElement.classList.remove('tv-gate'); }, 5000);
+</script>
+<noscript><style>html.tv-gate body{visibility:visible}</style></noscript>
+<script src="assets/vendor/supabase-js-2.116.0.js" defer></script>
+<script src="assets/tv-config.js?v=20261114a" defer></script>
+<script src="assets/tv-supabase.js?v=20261114a" defer></script>
+<script src="assets/tv-alerts.js?v=20261114a" defer></script>
+<script src="assets/tv-ui.js?v=20261114a" defer></script>
+<script src="assets/tv-auth.js?v=20261114a" defer></script>
+<script src="assets/tv-data.js?v=20261114a" defer></script>
+<script src="assets/tv-actions.js?v=20261114a" defer></script>
+<script src="assets/tv-page.js?v=20261114a" defer></script>
+<script src="assets/tv-shell.js?v=20261114a" defer></script>
+<script src="assets/pages/plans.js?v=20261114a" defer></script>
+</head>
+<body data-page="plans" data-title="Plans" data-section="Account">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app">
+  <main class="main" id="main">
+    <div class="page">
+
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Account</p>
+          <h1>Plans</h1>
+          <p class="sub" id="pageSub">Loading your plan…</p>
+        </div>
+      </div>
+
+      <!-- What the landlord is using right now, against the plan they are on. -->
+      <section class="card" style="margin-bottom:var(--s6)">
+        <div class="card-head"><h2>Your usage</h2></div>
+        <div class="card-body" id="usageBody"></div>
+      </section>
+
+      <div class="period-toggle" id="periodToggle" role="radiogroup" aria-label="Billing period"></div>
+
+      <div class="plan-grid" id="planGrid"></div>
+
+      <div id="planNote" style="margin-top:var(--s6)"></div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

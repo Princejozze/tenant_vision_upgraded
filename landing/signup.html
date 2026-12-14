@@ -4,28 +4,33 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Create account · Tenant Vision</title>
-<meta name="description" content="Create your free Tenant Vision landlord account.">
-<link rel="icon" href="assets/logo_icon.png">
+<meta name="description" content="Create your free Tenant Vision landlord account. Free for your first property — no card needed.">
+<link rel="canonical" href="__SITE_URL__/signup">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/tv.css?v=20260914d">
-<link rel="stylesheet" href="assets/tv-site.css?v=20260914d">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" defer></script>
-<script src="assets/tv-config.js?v=20260914d" defer></script>
-<script src="assets/tv-supabase.js?v=20260914d" defer></script>
-<script src="assets/tv-alerts.js?v=20260914d" defer></script>
-<script src="assets/tv-ui.js?v=20260914d" defer></script>
-<script src="assets/tv-auth.js?v=20260914d" defer></script>
+<link rel="stylesheet" href="assets/tv.css?v=20261114a">
+<link rel="stylesheet" href="assets/tv-site.css?v=20261114a">
+<script src="assets/vendor/supabase-js-2.116.0.js" defer></script>
+<script src="assets/tv-config.js?v=20261114a" defer></script>
+<script src="assets/tv-supabase.js?v=20261114a" defer></script>
+<script src="assets/tv-alerts.js?v=20261114a" defer></script>
+<script src="assets/tv-ui.js?v=20261114a" defer></script>
+<script src="assets/tv-auth.js?v=20261114a" defer></script>
 </head>
 <body>
 <a class="skip" href="#signupForm">Skip to the sign-up form</a>
 
 <div class="auth">
   <div class="auth-media">
-    <img src="assets/real_house2.jpg" alt="A rental property in Dar es Salaam">
+    <picture>
+      <source type="image/webp" srcset="assets/img/real_house2-800.webp 800w, assets/img/real_house2-1200.webp 1200w" sizes="50vw">
+      <img src="assets/real_house2.jpg" alt="A rental property in Dar es Salaam" loading="lazy" decoding="async">
+    </picture>
     <div class="badge">
-      <img src="assets/logo_wordmark.png" alt="Tenant Vision">
+      <img src="assets/img/logo_wordmark-64.png" alt="Tenant Vision" width="106" height="24">
       <b>Stop guessing who has paid</b>
       <span>Free for your first property. No card, no setup fee.</span>
     </div>
@@ -34,7 +39,7 @@
   <div class="auth-panel">
     <div class="auth-card">
       <a class="auth-brand" href="index.html" aria-label="Tenant Vision home">
-        <img src="assets/logo_wordmark.png" alt="Tenant Vision">
+        <img src="assets/img/logo_wordmark-64.png" alt="Tenant Vision" width="119" height="27">
       </a>
       <h1>Create your account</h1>
       <p class="sub">Free for one property. Upgrade only when you grow.</p>
@@ -61,10 +66,13 @@
           </svg>
           <span>Continue with Google</span>
         </button>
+        <p class="auth-legal">By continuing with Google you agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</p>
 
         <div class="auth-div">or sign up with email</div>
 
-        <form id="signupForm" novalidate>
+        <!-- method="post": a submit before the scripts load must never put the
+             password in the address bar. -->
+        <form id="signupForm" method="post" novalidate>
           <div class="field" id="nameField">
             <label class="field-label" for="fullName">Full name</label>
             <div class="field-input">
@@ -82,24 +90,25 @@
           </div>
 
           <div class="field" id="phoneField">
-            <label class="field-label" for="phone">Phone number <span style="color:var(--text-3);font-weight:400">(optional)</span></label>
+            <label class="field-label" for="phone">Mobile number <span style="color:var(--text-3);font-weight:400">(optional)</span></label>
             <div class="field-input">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 3h4l2 5-2.5 1.5a12 12 0 0 0 6 6L16 13l5 2v4a2 2 0 0 1-2.2 2A17 17 0 0 1 3 5.2 2 2 0 0 1 5 3z"/></svg>
-              <input id="phone" name="phone" type="tel" autocomplete="tel" placeholder="+255 7xx xxx xxx">
+              <input id="phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="0712 345 678" aria-describedby="phoneHint">
             </div>
+            <p class="field-hint" id="phoneHint">A Tanzanian mobile number, e.g. 0712 345 678.</p>
           </div>
 
           <div class="field" id="passwordField">
             <label class="field-label" for="password">Password</label>
             <div class="field-input">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
-              <input id="password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" required>
+              <input id="password" name="password" type="password" autocomplete="new-password" placeholder="At least 8 characters" required aria-describedby="pwNote">
               <button class="pw-toggle" type="button" aria-label="Show password" data-pw="password">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
               </button>
             </div>
             <div class="pw-meter" id="pwMeter" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
-            <p class="pw-note" id="pwNote">Use 8 or more characters, with a number and a capital letter.</p>
+            <p class="pw-note" id="pwNote">Use at least 8 characters, and not only numbers.</p>
           </div>
 
           <div class="field" id="confirmField">
@@ -145,12 +154,17 @@
             </div>
           </div>
 
-          <div class="auth-row" id="termsField" style="align-items:flex-start">
-            <label style="align-items:flex-start;line-height:1.5">
-              <input type="checkbox" id="terms" style="margin-top:2px">
-              <span>I agree to the <a href="#terms">Terms of Service</a> and <a href="#privacy">Privacy Policy</a>.</span>
-            </label>
+          <div class="field is-check" id="termsField">
+            <div class="auth-row" style="align-items:flex-start">
+              <label style="align-items:flex-start;line-height:1.5">
+                <input type="checkbox" id="terms" name="terms" style="margin-top:2px">
+                <span>I agree to the <a href="terms.html" target="_blank" rel="noopener">Terms of Service</a> and <a href="privacy.html" target="_blank" rel="noopener">Privacy Policy</a>.</span>
+              </label>
+            </div>
           </div>
+
+          <!-- optional bot check; stays hidden unless TV_CONFIG.TURNSTILE_SITE_KEY is set -->
+          <div class="captcha" id="captchaBox" hidden></div>
 
           <button class="btn btn-primary auth-submit" type="submit" id="submitBtn">Create account</button>
         </form>
@@ -171,17 +185,19 @@ document.addEventListener("DOMContentLoaded", function () {
   var form = document.getElementById("signupForm");
   var pwEl = document.getElementById("password");
   var confirmEl = document.getElementById("confirm");
+  var emailEl = document.getElementById("email");
+  var phoneEl = document.getElementById("phone");
+  var captcha = TVAuth.captcha.mount(document.getElementById("captchaBox"), "signup");
 
   TVAuth.redirectIfAuthed();
 
-  /* A failed Google sign-up redirects back here with error params. */
+  /* A failed Google sign-up redirects back here with error params; show one
+     of our own sentences, never the text from the address bar. */
   var oauthError = TVAuth.urlError();
   if (oauthError) {
     TVAlert.error(slot, {
       label: "Sign-up Error",
-      message: TVAuth.friendly(
-        oauthError.error_description || oauthError.error_code || oauthError.error
-      ),
+      message: TVAuth.urlErrorMessage(oauthError),
       onDismiss: false
     });
     history.replaceState(null, "", window.location.pathname);
@@ -198,75 +214,68 @@ document.addEventListener("DOMContentLoaded", function () {
   });
 
   /* ---- password strength ----
-     A port of PasswordStrengthChecker in the legacy app
-     (lib/src/utils/password_strength.dart): score the four requirements, and
-     refuse to submit while the result is still "weak". */
+     The RULE is TVAuth.passwordProblem — the same one the reset page uses,
+     and exactly what the hint under the field says. The meter is guidance:
+     anything the rule accepts shows at least "fair". */
   var LEVELS = ["weak", "fair", "good", "strong"];
   var NOTES = {
-    weak: "Too easy to guess — add length, a number and a capital letter.",
-    fair: "Getting there. Add a number or a symbol.",
+    weak: TVAuth.PASSWORD_HINT,
+    fair: "Okay. A longer password, or one with a symbol, is stronger.",
     good: "Good password.",
     strong: "Strong password."
   };
 
-  function strength(pw) {
-    if (!pw) return -1;
-    var score = 0;
-    if (pw.length >= 8) score++;
-    if (pw.length >= 12) score++;
-    if (/[a-z]/.test(pw) && /[A-Z]/.test(pw)) score++;
-    if (/\d/.test(pw)) score++;
-    if (/[^\w\s]/.test(pw)) score++;
-    if (pw.length < 8) return 0;            /* never better than weak under 8 */
-    return Math.min(3, Math.max(0, score - 1));
-  }
-
   var meter = document.getElementById("pwMeter");
   var note = document.getElementById("pwNote");
+  note.textContent = TVAuth.PASSWORD_HINT;
 
   pwEl.addEventListener("input", function () {
-    var s = strength(pwEl.value);
+    var s = TVAuth.passwordScore(pwEl.value);
     var bars = meter.querySelectorAll("i");
     meter.className = "pw-meter" + (s >= 0 ? " is-" + LEVELS[s] : "");
     bars.forEach(function (bar, i) {
       bar.classList.toggle("on", s >= 0 && i <= s);
     });
-    note.textContent = s < 0
-      ? "Use 8 or more characters, with a number and a capital letter."
-      : NOTES[LEVELS[s]];
+    note.textContent = s < 0 ? TVAuth.PASSWORD_HINT : NOTES[LEVELS[s]];
+  });
+
+  /* Tidy the number into the one stored form as soon as they leave the box. */
+  phoneEl.addEventListener("blur", function () {
+    var n = TVAuth.normalisePhone(phoneEl.value);
+    if (n) phoneEl.value = n;
   });
 
   /* ---- validation ---- */
   function validate() {
     var name = document.getElementById("fullName").value.trim();
-    var email = document.getElementById("email").value.trim();
+    var email = emailEl.value.trim();
+    var phone = TVAuth.normalisePhone(phoneEl.value);
     var pw = pwEl.value;
     var confirm = confirmEl.value;
     var terms = document.getElementById("terms").checked;
-    var ok = true;
+    var firstBad = null;
 
-    function set(field, label, message) {
-      TVAlert.field(field, label, message || false);
-      if (message) ok = false;
+    function set(field, message) {
+      TVAlert.field(field, "", message || false);
+      if (message && !firstBad) firstBad = document.querySelector(field + " input");
     }
 
-    set("#nameField", "Name Error", name ? false : "Enter your full name.");
-    set("#emailField", "Email Error",
+    set("#nameField", name ? false : "Enter your full name.");
+    set("#emailField",
       /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) ? false
         : (email ? "Enter a valid email address." : "Enter your email address."));
-    set("#passwordField", "Password Error",
-      !pw ? "Choose a password."
-        : pw.length < 8 ? "Use at least 8 characters."
-        : strength(pw) === 0 ? "That password is too easy to guess."
-        : false);
-    set("#confirmField", "Confirm Error",
+    set("#phoneField", phone === null
+      ? "Enter a Tanzanian mobile number, like 0712 345 678 — or leave it empty."
+      : false);
+    set("#passwordField", TVAuth.passwordProblem(pw, email));
+    set("#confirmField",
       !confirm ? "Type your password again."
         : confirm !== pw ? "The two passwords do not match."
         : false);
-    set("#termsField", "Terms Error",
-      terms ? false : "Accept the terms to continue.");
+    set("#termsField", terms ? false : "Tick the box to accept the Terms and Privacy Policy.");
 
-    return ok;
+    if (firstBad) firstBad.focus();
+    return !firstBad;
   }
 
   /* ---- submit ---- */
@@ -275,27 +284,33 @@ document.addEventListener("DOMContentLoaded", function () {
     slot.innerHTML = "";
     if (!validate()) return;
 
-    var email = document.getElementById("email").value.trim();
+    var email = emailEl.value.trim();
 
     TVUI.busy(document.getElementById("submitBtn"), "Creating account…", function () {
-      return TVAuth.signUp({
-        email: email,
-        password: pwEl.value,
-        fullName: document.getElementById("fullName").value.trim(),
-        phone: document.getElementById("phone").value.trim(),
-        region: document.getElementById("region").value,
-        role: document.getElementById("role").value
-      })
+      return captcha.token()
+        .then(function (token) {
+          return TVAuth.signUp({
+            email: email,
+            password: pwEl.value,
+            fullName: document.getElementById("fullName").value.trim(),
+            phone: TVAuth.normalisePhone(phoneEl.value) || "",
+            region: document.getElementById("region").value,
+            role: document.getElementById("role").value,
+            termsAccepted: true,
+            captchaToken: token
+          });
+        })
         .then(function (result) {
           if (result.session) {
             /* Email confirmation is off, so the account is live immediately. */
-            window.location.href = TV_CONFIG.HOME_PAGE;
+            window.location.href = TVAuth.nextTarget();
             return;
           }
           /* Confirmation is on: say so clearly instead of pretending to work. */
           showConfirmState(email);
         })
         .catch(function (err) {
+          captcha.reset();
           slot.innerHTML = "";
           TVAlert.error(slot, {
             label: "Sign-up Error",

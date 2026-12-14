@@ -37,6 +37,8 @@
 
   function render(data) {
     var s = TVData.summary(data);
+    /* Rent only — a deposit or a utility share is not rent collected. */
+    var rate = TVActions.rentCollection(data).rate;
     var overdue = data.overdueTenants;
 
     var now = new Date();
@@ -84,9 +86,9 @@
         overdue.length ? overdue[0].fullName + ' · ' + overdue[0].roomNumber : 'Nothing overdue',
         overdue.length ? 'is-warn' : ''),
       stat('bell', 'Reminders sent', sentThisMonth, 'This month'),
-      stat('check', 'Collection rate', Math.round(s.collectionRate) + '<span class="cur">%</span>',
-        'Of all rent billed to date',
-        s.collectionRate >= 90 ? 'is-ok' : s.collectionRate >= 70 ? 'is-warn' : 'is-danger'),
+      stat('check', 'Rent collection rate', Math.round(rate) + '<span class="cur">%</span>',
+        'Of rent billed to current tenants',
+        rate >= 90 ? 'is-ok' : rate >= 70 ? 'is-warn' : 'is-danger'),
     ].join('');
 
     var rows = visible(data);

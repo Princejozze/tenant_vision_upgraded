@@ -115,10 +115,21 @@
     rowsEl.querySelectorAll('[data-menu]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var t = data.tenantById[btn.dataset.menu];
-        U.menu(btn, [
+        if (!t) return;
+        var items = [
           { label: 'Payment history', icon: 'receipt', onClick: function () { showLedger(t); } },
           { label: 'Export their receipts', icon: 'download', onClick: function () { exportOne(t); } },
-        ]);
+        ];
+        /* Arrears are still collected after someone leaves; the payment is
+           recorded against exactly this tenant. */
+        if (t.balanceDue > 0) {
+          items.unshift({ label: 'Record a payment', icon: 'wallet', onClick: function () {
+            TVActions.recordPayment(data, { tenantId: t.id }).then(function (r) {
+              if (r) TVPage.reload();
+            });
+          } });
+        }
+        U.menu(btn, items);
       });
     });
   }
@@ -169,17 +180,26 @@
           row('Moved out', t.status === 'active' ? 'Still renting' : U.date(t.lease_end_date)) +
           row('Months occupied', String(monthsOccupied(t))) +
           row('Monthly rent', U.tzs(t.monthly_rent)) +
-          row('Total paid', U.tzs(t.totalPaid)) +
-          row('Balance on exit', t.balanceDue > 0 ? U.tzs(t.balanceDue) : 'Nothing owing') +
+          row('Rent paid', U.tzs(t.totalPaid)) +
+          (Number(t.depositPaid) > 0 ? row('Deposit paid', U.tzs(t.depositPaid)) : '') +
+          (Number(t.otherPaid) > 0 ? row('Utilities, penalties and other', U.tzs(t.otherPaid)) : '') +
+          row(t.status === 'active' ? 'Rent owing' : 'Rent owing on exit',
+            t.balanceDue > 0 ? U.tzs(t.balanceDue) : 'Nothing owing') +
         '</dl>' +
         (payments.length
           ? '<div class="table-wrap compact"><table class="tv" style="min-width:0">' +
-              '<thead><tr><th>Receipt</th><th>Date</th><th>Method</th><th>Amount</th></tr></thead>' +
+              '<thead><tr><th>Receipt</th><th>Date</th><th>For</th><th>Method</th>' +
+              '<th>Amount</th></tr></thead>' +
               '<tbody>' + payments.map(function (p) {
+                var isVoid = p.status === 'cancelled';
                 return '<tr><td class="id">' + U.esc(p.receipt_number || '—') + '</td>' +
                   '<td>' + U.date(p.payment_date) + '</td>' +
+                  '<td>' + U.esc(U.label(p.payment_type || 'rent')) +
+                    (isVoid ? ' ' + U.pill('cancelled', 'Void') : '') + '</td>' +
                   '<td>' + U.esc(U.label(p.payment_method)) + '</td>' +
-                  '<td class="num">' + U.money(p.amount) + '</td></tr>';
+                  '<td class="num"' +
+                    (isVoid ? ' style="text-decoration:line-through;color:var(--text-3)"' : '') +
+                    '>' + U.money(p.amount) + '</td></tr>';
               }).join('') + '</tbody></table></div>'
           : '<p class="field-hint">No payments were recorded for this tenant.</p>'),
     });
@@ -196,11 +216,13 @@
     }
     U.csv(
       'receipts-' + t.fullName.replace(/\s+/g, '-').toLowerCase() + '.csv',
-      ['Receipt', 'Date', 'Method', 'Amount (TZS)', 'Reference', 'Notes'],
+      ['Receipt', 'Date', 'For', 'Method', 'Amount (TZS)', 'Status', 'Reference', 'Notes'],
       t.payments.map(function (p) {
         return [
           p.receipt_number, TVData.toDateInput(p.payment_date),
-          U.label(p.payment_method), p.amount, p.reference || '', p.notes || '',
+          U.label(p.payment_type || 'rent'), U.label(p.payment_method), p.amount,
+          p.status === 'cancelled' ? 'Void' : U.label(p.status || 'completed'),
+          p.reference || '', p.notes || '',
         ];
       })
     );
@@ -242,7 +264,7 @@
     U.csv(
       'tenant-vision-tenant-history-' + TVData.toDateInput(new Date()) + '.csv',
       ['Tenant', 'Phone', 'Email', 'Property', 'Room', 'Moved in', 'Moved out',
-       'Months', 'Monthly rent (TZS)', 'Total paid (TZS)', 'Balance (TZS)', 'Status'],
+       'Months', 'Monthly rent (TZS)', 'Rent paid (TZS)', 'Rent balance (TZS)', 'Status'],
       visible(data).map(function (t) {
         return [
           t.fullName, t.phone || '', t.email || '', t.houseName, t.roomNumber,

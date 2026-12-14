@@ -4,28 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Tenants · Tenant Vision</title>
-<meta name="description" content="Active leases, balances and lease dates for every tenant.">
-<link rel="icon" href="assets/logo_icon.png">
+<meta name="description" content="Active tenancies, balances and paid-through dates for every tenant.">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/tv.css?v=20260914d">
+<link rel="stylesheet" href="assets/tv.css?v=20261114a">
 <script>
   document.documentElement.classList.add('tv-gate');
   setTimeout(function () { document.documentElement.classList.remove('tv-gate'); }, 5000);
 </script>
 <noscript><style>html.tv-gate body{visibility:visible}</style></noscript>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" defer></script>
-<script src="assets/tv-config.js?v=20260914d" defer></script>
-<script src="assets/tv-supabase.js?v=20260914d" defer></script>
-<script src="assets/tv-alerts.js?v=20260914d" defer></script>
-<script src="assets/tv-ui.js?v=20260914d" defer></script>
-<script src="assets/tv-auth.js?v=20260914d" defer></script>
-<script src="assets/tv-data.js?v=20260914d" defer></script>
-<script src="assets/tv-actions.js?v=20260914d" defer></script>
-<script src="assets/tv-page.js?v=20260914d" defer></script>
-<script src="assets/tv-shell.js?v=20260914d" defer></script>
-<script src="assets/pages/tenants.js?v=20260914d" defer></script>
+<script src="assets/vendor/supabase-js-2.116.0.js" defer></script>
+<script src="assets/tv-config.js?v=20261114a" defer></script>
+<script src="assets/tv-supabase.js?v=20261114a" defer></script>
+<script src="assets/tv-alerts.js?v=20261114a" defer></script>
+<script src="assets/tv-ui.js?v=20261114a" defer></script>
+<script src="assets/tv-auth.js?v=20261114a" defer></script>
+<script src="assets/tv-data.js?v=20261114a" defer></script>
+<script src="assets/tv-actions.js?v=20261114a" defer></script>
+<script src="assets/tv-page.js?v=20261114a" defer></script>
+<script src="assets/tv-shell.js?v=20261114a" defer></script>
+<script src="assets/pages/tenants.js?v=20261114a" defer></script>
 </head>
 <body data-page="tenants" data-title="Tenants" data-section="People">
 <a class="skip" href="#main">Skip to content</a>
@@ -77,7 +78,7 @@
                 <th scope="col">Phone</th>
                 <th scope="col"><button type="button" class="th-sort" data-sort="monthly_rent">Monthly rent</button></th>
                 <th scope="col"><button type="button" class="th-sort" data-sort="balanceDue">Balance due</button></th>
-                <th scope="col">Next due</th>
+                <th scope="col">Paid through</th>
                 <th scope="col">Status</th>
                 <th scope="col"><span class="sr">Actions</span></th>
               </tr>

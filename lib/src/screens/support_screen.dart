@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import '../services/language_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+import '../services/app_config.dart';
 import '../services/supabase_auth_service.dart';
 import '../services/supabase_config.dart';
 
@@ -20,17 +22,20 @@ class SupportScreen extends StatefulWidget {
 }
 
 class _SupportScreenState extends State<SupportScreen> {
-  static const _email = 'giftj964@gmail.com';
-  static const _whatsapp = '255658599929';
-  static const _phone = '+255658599929';
+  // One source for these, shared with the web's TV_CONFIG: AppConfig.
+  static const _email = AppConfig.supportEmail;
+  static const _whatsapp = AppConfig.supportWhatsapp;
+  static const _phone = AppConfig.supportPhone;
 
   static const _faq = <(String, String)>[
     (
       'How does Tenant Vision work out what a tenant owes?',
       'Rent is charged from the tenancy start date, one month at a time, on the '
-          'due day you set. Everything you record as paid is subtracted. The '
-          'balance is the difference, and it never goes below zero — paying '
-          'ahead is not a debt.'
+          'day of the month they moved in. Every rent payment you record is '
+          'subtracted; deposits and other payments are kept separately and '
+          'never count as rent. The balance is the difference, and it never '
+          'goes below zero — paying ahead is not a debt. When a tenant moves '
+          'out, rent stops the day before they leave.'
     ),
     (
       'Why does a tenant show as overdue on the day rent is due?',
@@ -46,9 +51,11 @@ class _SupportScreenState extends State<SupportScreen> {
     ),
     (
       'How do rent reminders get sent?',
-      'Tenant Vision opens WhatsApp, your SMS app or your mail app with the '
-          'message and the tenant’s own balance already filled in. Nothing is '
-          'sent without you pressing send, and there is no SMS bundle to buy.'
+      'Two ways. From your phone: Tenant Vision opens WhatsApp, your SMS app '
+          'or your mail app with the message and the tenant’s own balance '
+          'already filled in, and nothing goes until you press send. Or switch '
+          'on SMS to tenants, and reminders and receipts go out from TENANCY by '
+          'themselves, within your plan’s monthly SMS allowance.'
     ),
     (
       'Where do receipt numbers come from?',
@@ -87,7 +94,7 @@ class _SupportScreenState extends State<SupportScreen> {
     final ok = await launchUrl(uri, mode: LaunchMode.externalApplication);
     if (!ok) {
       messenger.showSnackBar(
-          SnackBar(content: Text('Could not open ${uri.scheme}.')));
+          SnackBar(content: Text(trp('Could not open {0}.', [uri.scheme]))));
     }
   }
 
@@ -108,8 +115,8 @@ class _SupportScreenState extends State<SupportScreen> {
       });
       _subject.clear();
       _description.clear();
-      messenger.showSnackBar(const SnackBar(
-          content: Text('Message sent. We will reply within two working days.')));
+      messenger.showSnackBar(SnackBar(
+          content: Text(tr('Message sent. We will reply within two working days.'))));
     } on PostgrestException catch (e) {
       setState(() => _error = friendlyAuthMessage(e));
     } catch (e) {
@@ -126,7 +133,7 @@ class _SupportScreenState extends State<SupportScreen> {
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        Text('Common questions',
+        Text(tr('Common questions'),
             style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Card(
@@ -163,7 +170,7 @@ class _SupportScreenState extends State<SupportScreen> {
         ),
 
         const SizedBox(height: 24),
-        Text('Talk to us',
+        Text(tr('Talk to us'),
             style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Card(
@@ -171,7 +178,7 @@ class _SupportScreenState extends State<SupportScreen> {
             children: [
               ListTile(
                 leading: const Icon(Icons.mail_outline),
-                title: const Text('Email'),
+                title: Text(tr('Email')),
                 subtitle: const Text(_email),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _open(Uri(
@@ -183,7 +190,7 @@ class _SupportScreenState extends State<SupportScreen> {
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.chat_outlined),
-                title: const Text('WhatsApp'),
+                title: Text(tr('WhatsApp')),
                 subtitle: const Text(_phone),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _open(Uri.parse('https://wa.me/$_whatsapp')),
@@ -191,7 +198,7 @@ class _SupportScreenState extends State<SupportScreen> {
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.phone_outlined),
-                title: const Text('Phone'),
+                title: Text(tr('Phone')),
                 subtitle: const Text(_phone),
                 trailing: const Icon(Icons.chevron_right),
                 onTap: () => _open(Uri(scheme: 'tel', path: _phone)),
@@ -201,7 +208,7 @@ class _SupportScreenState extends State<SupportScreen> {
         ),
 
         const SizedBox(height: 24),
-        Text('Send us a message',
+        Text(tr('Send us a message'),
             style: GoogleFonts.outfit(fontSize: 16, fontWeight: FontWeight.w600)),
         const SizedBox(height: 8),
         Card(
@@ -230,16 +237,16 @@ class _SupportScreenState extends State<SupportScreen> {
                 ],
                 TextField(
                   controller: _subject,
-                  decoration: const InputDecoration(
-                      labelText: 'Subject', hintText: 'What is this about?'),
+                  decoration: InputDecoration(
+                      labelText: tr('Subject'), hintText: tr('What is this about?')),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: _description,
                   maxLines: 4,
-                  decoration: const InputDecoration(
-                    labelText: 'Message',
-                    hintText: 'Tell us what happened, and what you expected.',
+                  decoration: InputDecoration(
+                    labelText: tr('Message'),
+                    hintText: tr('Tell us what happened, and what you expected.'),
                     alignLabelWithHint: true,
                   ),
                 ),
@@ -254,7 +261,7 @@ class _SupportScreenState extends State<SupportScreen> {
                             height: 18,
                             child: CircularProgressIndicator(
                                 strokeWidth: 2, color: Colors.white))
-                        : const Text('Send message'),
+                        : Text(tr('Send message')),
                   ),
                 ),
               ],
@@ -268,13 +275,13 @@ class _SupportScreenState extends State<SupportScreen> {
             children: [
               ListTile(
                 leading: const Icon(Icons.info_outline),
-                title: const Text('App version'),
+                title: Text(tr('App version')),
                 subtitle: const Text('1.0.0'),
               ),
               const Divider(height: 1),
               ListTile(
                 leading: const Icon(Icons.person_outline),
-                title: const Text('Signed in as'),
+                title: Text(tr('Signed in as')),
                 subtitle: Text(auth.user?.email ?? '—'),
               ),
             ],

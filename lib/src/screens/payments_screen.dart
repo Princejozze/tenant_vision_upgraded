@@ -1,11 +1,20 @@
 import 'package:flutter/material.dart';
+import '../services/language_service.dart';
+
+import '../theme/app_theme.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../services/receipt_service.dart';
 import '../services/supabase_house_service.dart';
 import '../services/supabase_payment_service.dart';
 import '../services/supabase_tenant_service.dart';
+import '../services/email_service.dart';
+import '../utils/amount_in_words.dart';
+import '../utils/app_errors.dart';
+import '../utils/money.dart';
+import '../widgets/upgrade_prompt.dart';
 import '../models/payment.dart';
+import '../models/tenant.dart';
 
 void showRecordPaymentDialog(
   BuildContext context, {
@@ -14,6 +23,11 @@ void showRecordPaymentDialog(
   String? initialRoomId,
   double? defaultAmount,
 }) {
+  // The screen that opened this. The dialog's own context is gone by the time
+  // the payment comes back, so the receipt — or the reason there is none —
+  // is shown from here. (Shown from the dialog's, it never appeared at all.)
+  final screenContext = context;
+
   final amountController = TextEditingController(
     text: defaultAmount != null && defaultAmount > 0 ? defaultAmount.toInt().toString() : '',
   );
@@ -24,25 +38,50 @@ void showRecordPaymentDialog(
   PaymentType selectedType = PaymentType.rent;
   String? selectedTenantId = initialTenantId;
 
+  /// Default to what they owe; if they are square, to one month — unless they
+  /// have moved out, when there is no next month to pay. amountFor() on the web.
+  String amountFor(Tenant t) {
+    if (t.balanceDue > 0) return t.balanceDue.toInt().toString();
+    return t.isActive && t.monthlyRent > 0 ? t.monthlyRent.toInt().toString() : '';
+  }
+
   showDialog(
     context: context,
     builder: (dialogCtx) => StatefulBuilder(
       builder: (context, setState) {
         final tenantService = context.watch<SupabaseTenantService>();
-        final tenants = tenantService.tenants;
 
-        if (selectedTenantId == null && tenants.isNotEmpty) {
+        // Who can be paid for: the tenants living there now — and the tenant
+        // this was opened for, moved out or not. record_payment takes any of
+        // the landlord's tenants, which is what lets arrears be collected
+        // after someone has left; the dialog never swaps in somebody else.
+        // Same rule as recordPayment() on the web.
+        final preset =
+            initialTenantId == null ? null : tenantService.byId(initialTenantId);
+        final tenants = [
+          if (preset != null && !preset.isActive) preset,
+          ...tenantService.tenants.where((t) => t.isActive),
+        ];
+
+        if (selectedTenantId != null &&
+            !tenants.any((t) => t.id == selectedTenantId)) {
+          // Gone since this opened. The landlord chooses; nobody is swapped in.
+          selectedTenantId = null;
+        } else if (selectedTenantId == null &&
+            initialTenantId == null &&
+            tenants.isNotEmpty) {
           selectedTenantId = tenants.first.id;
-          amountController.text = tenants.first.monthlyRent.toInt().toString();
+          amountController.text = amountFor(tenants.first);
         }
+        final selected = tenants.where((t) => t.id == selectedTenantId).firstOrNull;
 
         return AlertDialog(
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-          title: const Row(
+          title: Row(
             children: [
               Icon(Icons.point_of_sale_rounded, color: Colors.green),
               SizedBox(width: 8),
-              Text('Record Rental Payment'),
+              Text(tr('Record Rental Payment')),
             ],
           ),
           content: SingleChildScrollView(
@@ -53,41 +92,61 @@ void showRecordPaymentDialog(
                 children: [
                   DropdownButtonFormField<String>(
                     initialValue: selectedTenantId,
-                    decoration: const InputDecoration(labelText: 'Tenant *', border: OutlineInputBorder()),
+                    isExpanded: true,
+                    decoration: InputDecoration(labelText: tr('Tenant *'), border: OutlineInputBorder()),
                     items: tenants
                         .map((t) => DropdownMenuItem(
                               value: t.id,
-                              child: Text('${t.fullName} (Rent: TZS ${t.monthlyRent.toInt()})'),
+                              child: Text(
+                                t.isActive
+                                    ? trp('{0} (Rent: TZS {1})', [t.fullName, t.monthlyRent.toInt()])
+                                    : t.balanceDue > 0
+                                        ? trp('{0} (moved out, owes TZS {1})',
+                                            [t.fullName, t.balanceDue.toInt()])
+                                        : '${t.fullName} ${tr('(moved out)')}',
+                                overflow: TextOverflow.ellipsis,
+                              ),
                             ))
                         .toList(),
                     onChanged: (val) {
                       setState(() {
                         selectedTenantId = val;
                         final t = tenants.firstWhere((item) => item.id == val);
-                        amountController.text = (t.balanceDue > 0 ? t.balanceDue : t.monthlyRent).toInt().toString();
+                        amountController.text = amountFor(t);
                       });
                     },
                   ),
+                  if (selected != null && !selected.isActive) ...[
+                    const SizedBox(height: 6),
+                    Align(
+                      alignment: Alignment.centerLeft,
+                      child: Text(
+                        trp('{0} has moved out. Record what they paid towards what they owe.',
+                            [selected.fullName]),
+                        style: TextStyle(fontSize: 12, color: AppColors.text3),
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 16),
                   TextField(
                     controller: amountController,
                     keyboardType: TextInputType.number,
-                    decoration: const InputDecoration(
-                      labelText: 'Amount Paid (TZS) *',
-                      hintText: 'e.g. 250000',
+                    decoration: InputDecoration(
+                      labelText: tr('Amount Paid (TZS) *'),
+                      hintText: tr('e.g. 250000'),
                       border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 16),
                   DropdownButtonFormField<PaymentMethod>(
                     initialValue: selectedMethod,
-                    decoration: const InputDecoration(labelText: 'Payment Method *', border: OutlineInputBorder()),
-                    items: const [
-                      DropdownMenuItem(value: PaymentMethod.cash, child: Text('💵 Cash')),
-                      DropdownMenuItem(value: PaymentMethod.mpesa, child: Text('📱 M-Pesa (Vodacom)')),
-                      DropdownMenuItem(value: PaymentMethod.tigopesa, child: Text('📱 TigoPesa')),
-                      DropdownMenuItem(value: PaymentMethod.airtelmoney, child: Text('📱 Airtel Money')),
-                      DropdownMenuItem(value: PaymentMethod.bankTransfer, child: Text('🏦 Bank Transfer')),
+                    decoration: InputDecoration(labelText: tr('Payment Method *'), border: OutlineInputBorder()),
+                    items: [
+                      DropdownMenuItem(value: PaymentMethod.cash, child: Text(tr('💵 Cash'))),
+                      DropdownMenuItem(value: PaymentMethod.mpesa, child: Text(tr('📱 M-Pesa (Vodacom)'))),
+                      DropdownMenuItem(value: PaymentMethod.tigopesa, child: Text(tr('📱 TigoPesa'))),
+                      DropdownMenuItem(value: PaymentMethod.airtelmoney, child: Text(tr('📱 Airtel Money'))),
+                      DropdownMenuItem(value: PaymentMethod.bankTransfer, child: Text(tr('🏦 Bank Transfer'))),
                     ],
                     onChanged: (val) {
                       if (val != null) setState(() => selectedMethod = val);
@@ -96,18 +155,18 @@ void showRecordPaymentDialog(
                   const SizedBox(height: 16),
                   TextField(
                     controller: referenceController,
-                    decoration: const InputDecoration(
-                      labelText: 'Transaction Reference / Receipt ID',
-                      hintText: 'e.g. MPESA-QW892 or Bank Slip #',
+                    decoration: InputDecoration(
+                      labelText: tr('Transaction Reference / Receipt ID'),
+                      hintText: tr('e.g. MPESA-QW892 or Bank Slip #'),
                       border: OutlineInputBorder(),
                     ),
                   ),
                   const SizedBox(height: 16),
                   TextField(
                     controller: notesController,
-                    decoration: const InputDecoration(
-                      labelText: 'Notes / Remarks (Optional)',
-                      hintText: 'e.g. Rent for October 2026',
+                    decoration: InputDecoration(
+                      labelText: tr('Notes / Remarks (Optional)'),
+                      hintText: tr('e.g. Rent for October 2026'),
                       border: OutlineInputBorder(),
                     ),
                   ),
@@ -118,15 +177,16 @@ void showRecordPaymentDialog(
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(dialogCtx),
-              child: const Text('Cancel'),
+              child: Text(tr('Cancel')),
             ),
             ElevatedButton.icon(
               icon: const Icon(Icons.receipt_long_rounded),
               onPressed: () async {
-                final amt = double.tryParse(amountController.text.trim()) ?? 0.0;
+                // Letters are refused rather than stripped: "25O000" is a typo.
+                final amt = parseAmount(amountController.text) ?? 0.0;
                 if (selectedTenantId == null || amt <= 0) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Please select tenant and enter a valid payment amount.')),
+                    SnackBar(content: Text(tr('Please select tenant and enter a valid payment amount.'))),
                   );
                   return;
                 }
@@ -134,6 +194,7 @@ void showRecordPaymentDialog(
                 Navigator.pop(dialogCtx);
                 final paymentService = context.read<SupabasePaymentService>();
                 final tenantService = context.read<SupabaseTenantService>();
+                final houseService = context.read<SupabaseHouseService>();
 
                 final tenant = tenants.firstWhere((t) => t.id == selectedTenantId);
 
@@ -148,14 +209,38 @@ void showRecordPaymentDialog(
                   notes: notesController.text.trim().isEmpty ? null : notesController.text.trim(),
                 );
 
+                if (created == null) {
+                  if (screenContext.mounted) {
+                    showAppError(
+                      screenContext,
+                      paymentService.lastError ??
+                          AppError(message: tr('Could not record that payment.')),
+                    );
+                  }
+                  return;
+                }
+
                 // Refresh tenant and payment state
                 await tenantService.fetchTenants();
 
-                if (context.mounted && created != null) {
-                  _showReceiptModal(context, created, tenant.fullName);
+                if (screenContext.mounted) {
+                  _showReceiptModal(screenContext, created, tenant.fullName);
+                }
+
+                final house = houseService.findHouse(created.houseId ?? tenant.houseId);
+                if (house != null) {
+                  final room = houseService.findRoom(created.roomId ?? tenant.lastRoomId);
+
+                  // Fire-and-forget the email receipt
+                  EmailService.sendReceiptEmail(
+                    payment: created,
+                    tenant: tenant,
+                    propertyName: house.name,
+                    roomNumber: room?.roomNumber ?? '',
+                  );
                 }
               },
-              label: const Text('Confirm & Issue Receipt'),
+              label: Text(tr('Confirm & Issue Receipt')),
             ),
           ],
         );
@@ -168,6 +253,17 @@ void _showReceiptModal(BuildContext context, Payment payment, String tenantName)
   final currency = NumberFormat.currency(symbol: 'TZS ', decimalDigits: 0);
   final dateFormat = DateFormat('dd MMM yyyy, HH:mm');
 
+  // The property is the issuer, so the letterhead needs its name. Resolved here
+  // rather than threaded through every call site. Both the property and the
+  // room come from the PAYMENT row — where the money was paid — never from
+  // wherever the tenant is now: a vacated tenant has no room at all, and an
+  // archived property (findHouse) still names its old receipts.
+  final houses = context.read<SupabaseHouseService>();
+  final propertyName = houses.findHouse(payment.houseId)?.name ?? 'Property';
+  final roomNumber = houses.findRoom(payment.roomId)?.roomNumber ?? '';
+  final isVoid = ReceiptService.isVoid(payment);
+  final stampColour = isVoid ? AppColors.danger : const Color(0xFF0F766E);
+
   showDialog(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -177,45 +273,120 @@ void _showReceiptModal(BuildContext context, Payment payment, String tenantName)
         padding: const EdgeInsets.all(16),
         child: Column(
           mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: Colors.green.shade50,
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(Icons.check_circle_rounded, color: Colors.green, size: 48),
-            ),
-            const SizedBox(height: 12),
-            const Text(
-              'PAYMENT RECEIPT',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 18, letterSpacing: 1.2),
-            ),
-            Text(
-              payment.receiptNumber ?? 'REC-OFFICIAL',
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
-            ),
-            const SizedBox(height: 16),
-            const Divider(),
-            const SizedBox(height: 12),
-            _buildReceiptRow('Tenant Name', tenantName),
-            _buildReceiptRow('Date & Time', dateFormat.format(payment.paymentDate)),
-            _buildReceiptRow('Method', payment.paymentMethod.name.toUpperCase()),
-            if (payment.reference != null) _buildReceiptRow('Reference', payment.reference!),
-            _buildReceiptRow('Payment Type', payment.paymentType.name.toUpperCase()),
-            const SizedBox(height: 8),
-            const Divider(),
-            const SizedBox(height: 8),
+            // Letterhead — the property issues this, not the software. Mirrors
+            // the web receipt and the PDF from ReceiptService.
             Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Amount Paid', style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
-                Text(
-                  currency.format(payment.amount),
-                  style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold, color: Colors.green),
+                Expanded(
+                  child: Text(
+                    propertyName,
+                    style: const TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold,
+                      color: Color(0xFF062A2A),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.end,
+                  children: [
+                    // "RENT RECEIPT", "DEPOSIT RECEIPT"… — the kind of payment
+                    // heads the document, as on the web and the PDF.
+                    Text(
+                      ReceiptService.titleFor(payment).toUpperCase(),
+                      style: TextStyle(
+                        fontSize: 9,
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: 1.6,
+                        color: Color(0xFF0F766E),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      payment.receiptNumber ?? '—',
+                      style: const TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
+                    ),
+                    Text(
+                      dateFormat.format(payment.paymentDate),
+                      style: TextStyle(color: AppColors.text3, fontSize: 11),
+                    ),
+                  ],
                 ),
               ],
+            ),
+            const SizedBox(height: 10),
+            Container(height: 2, color: const Color(0xFF0F766E)),
+            const SizedBox(height: 18),
+
+            // The money, and the same figure in words beneath it.
+            Text(
+              tr('RECEIVED WITH THANKS FROM'),
+              style: TextStyle(
+                fontSize: 9,
+                letterSpacing: 1.4,
+                fontWeight: FontWeight.w600,
+                color: AppColors.text3,
+              ),
+            ),
+            const SizedBox(height: 3),
+            Text(
+              tenantName,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.bold),
+            ),
+            const SizedBox(height: 10),
+            Text(
+              currency.format(payment.amount),
+              style: const TextStyle(
+                fontSize: 32,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF062A2A),
+                height: 1.05,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              amountInWords(payment.amount),
+              style: TextStyle(
+                fontSize: 12,
+                fontStyle: FontStyle.italic,
+                color: AppColors.text2,
+              ),
+            ),
+
+            const SizedBox(height: 16),
+            const Divider(height: 1),
+            _buildReceiptRow('For', ReceiptService.forLine(payment, roomNumber)),
+            _buildReceiptRow('Payment method', payment.paymentMethod.name.toUpperCase()),
+            if (payment.reference != null)
+              _buildReceiptRow('Reference', payment.reference!),
+            if ((payment.notes ?? '').isNotEmpty)
+              _buildReceiptRow('Note', payment.notes!),
+            const SizedBox(height: 14),
+            const Divider(height: 1),
+            const SizedBox(height: 14),
+
+            // It records money received — "PAYMENT RECEIVED" — never "paid
+            // in full", a promise a part payment could not keep. A cancelled
+            // payment keeps its receipt, stamped void in red.
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
+              decoration: BoxDecoration(
+                border: Border.all(color: stampColour, width: 2),
+                borderRadius: BorderRadius.circular(3),
+              ),
+              child: Text(
+                ReceiptService.stampFor(payment),
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.bold,
+                  letterSpacing: 1.6,
+                  color: stampColour,
+                ),
+              ),
             ),
           ],
         ),
@@ -223,33 +394,51 @@ void _showReceiptModal(BuildContext context, Payment payment, String tenantName)
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
-          child: const Text('Close'),
+          child: Text(tr('Close')),
         ),
         // Generates a real PDF now. This used to be a snackbar saying the
         // receipt was "ready" while producing nothing at all.
         TextButton.icon(
           onPressed: () => _handOverReceipt(ctx, payment, share: false),
           icon: const Icon(Icons.print_outlined, size: 16),
-          label: const Text('Print'),
+          label: Text(tr('Print')),
         ),
         ElevatedButton.icon(
           onPressed: () => _handOverReceipt(ctx, payment, share: true),
           icon: const Icon(Icons.share_rounded, size: 16),
-          label: const Text('Share'),
+          label: Text(tr('Share')),
         ),
       ],
     ),
   );
 }
 
+/// One fact on the receipt: a quiet label in a fixed column, the value beside
+/// it. Same shape as the `.rc-fact` rows on the web receipt and the PDF.
 Widget _buildReceiptRow(String label, String value) {
-  return Padding(
-    padding: const EdgeInsets.symmetric(vertical: 4.0),
+  return Container(
+    padding: const EdgeInsets.symmetric(vertical: 9.0),
+    decoration: const BoxDecoration(
+      border: Border(bottom: BorderSide(color: Color(0xFFE3E9E6))),
+    ),
     child: Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label, style: TextStyle(color: Colors.grey.shade600, fontSize: 13)),
-        Text(value, style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13)),
+        SizedBox(
+          width: 130,
+          child: Text(
+            label.toUpperCase(),
+            style: TextStyle(
+              color: AppColors.text3,
+              fontSize: 10,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.8,
+            ),
+          ),
+        ),
+        Expanded(
+          child: Text(value, style: const TextStyle(fontSize: 13)),
+        ),
       ],
     ),
   );
@@ -274,24 +463,24 @@ class PaymentsScreen extends StatelessWidget {
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      Icon(Icons.receipt_long_outlined, size: 64, color: Colors.grey.shade400),
+                      Icon(Icons.receipt_long_outlined, size: 64, color: AppColors.borderStrong),
                       const SizedBox(height: 16),
                       Text(
-                        'No Payments Recorded',
+                        tr('No Payments Recorded'),
                         style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              color: Colors.grey.shade700,
+                              color: AppColors.text2,
                             ),
                       ),
                       const SizedBox(height: 8),
                       Text(
-                        'Collect rent, issue receipts, and track revenue seamlessly.',
-                        style: TextStyle(color: Colors.grey.shade500),
+                        tr('Collect rent, issue receipts, and track revenue seamlessly.'),
+                        style: TextStyle(color: AppColors.text3),
                       ),
                       const SizedBox(height: 20),
                       ElevatedButton.icon(
                         onPressed: () => showRecordPaymentDialog(context),
                         icon: const Icon(Icons.add_card_rounded),
-                        label: const Text('Record First Payment'),
+                        label: Text(tr('Record First Payment')),
                       ),
                     ],
                   ),
@@ -301,39 +490,60 @@ class PaymentsScreen extends StatelessWidget {
                   itemCount: payments.length,
                   itemBuilder: (context, index) {
                     final payment = payments[index];
-                    final tenant = tenantService.tenants.cast<dynamic>().firstWhere(
-                          (t) => t.id == payment.tenantId,
-                          orElse: () => null,
-                        );
+                    // where(...).firstOrNull keeps Tenant; cast<dynamic>()
+                    // with orElse erased it, which is what made the Assign
+                    // Tenant dialog throw at runtime rather than compile time.
+                    final tenant = tenantService.tenants
+                        .where((t) => t.id == payment.tenantId)
+                        .firstOrNull;
+                    // Only a completed payment is money in. A voided one
+                    // (status 'cancelled') keeps its receipt number and its
+                    // row, marked as such; nothing counts it.
+                    final counted = payment.status == PaymentStatus.completed;
+                    final isVoid = ReceiptService.isVoid(payment);
 
                     return Card(
                       margin: const EdgeInsets.only(bottom: 12),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
-                        side: BorderSide(color: Colors.grey.withValues(alpha: 0.2)),
+                        side: const BorderSide(color: AppColors.border),
                       ),
                       child: ListTile(
                         contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
                         leading: Container(
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: Colors.green.shade50,
+                            color: counted ? AppColors.okBg : AppColors.surface2,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Icon(Icons.check_circle_outline_rounded, color: Colors.green),
+                          child: Icon(
+                            counted
+                                ? Icons.check_circle_outline_rounded
+                                : isVoid
+                                    ? Icons.block_rounded
+                                    : Icons.schedule_rounded,
+                            color: counted
+                                ? Colors.green
+                                : isVoid
+                                    ? AppColors.danger
+                                    : AppColors.text3,
+                          ),
                         ),
                         title: Row(
                           children: [
-                            Text(
-                              tenant?.fullName ?? 'Tenant Payment',
-                              style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                            Flexible(
+                              child: Text(
+                                tenant?.fullName ?? 'Tenant Payment',
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+                              ),
                             ),
                             const SizedBox(width: 8),
                             Container(
                               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                               decoration: BoxDecoration(
-                                color: Colors.grey.shade100,
+                                color: AppColors.surface2,
                                 borderRadius: BorderRadius.circular(6),
                               ),
                               child: Text(
@@ -341,15 +551,29 @@ class PaymentsScreen extends StatelessWidget {
                                 style: const TextStyle(fontSize: 10, fontWeight: FontWeight.bold),
                               ),
                             ),
+                            if (!counted) ...[
+                              const SizedBox(width: 6),
+                              StatusPill(
+                                label: isVoid
+                                    ? tr('Void')
+                                    : ReceiptService.stampFor(payment),
+                                tone: isVoid ? StatusTone.danger : StatusTone.neutral,
+                              ),
+                            ],
                           ],
                         ),
                         subtitle: Text(
                           '${payment.receiptNumber ?? ''} • ${dateFormat.format(payment.paymentDate)}',
-                          style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
+                          style: TextStyle(color: AppColors.text3, fontSize: 12),
                         ),
                         trailing: Text(
                           currency.format(payment.amount),
-                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.green),
+                          style: TextStyle(
+                            fontWeight: FontWeight.bold,
+                            fontSize: 16,
+                            color: counted ? Colors.green : AppColors.text3,
+                            decoration: isVoid ? TextDecoration.lineThrough : null,
+                          ),
                         ),
                         onTap: () {
                           _showReceiptModal(context, payment, tenant?.fullName ?? 'Tenant');
@@ -361,7 +585,7 @@ class PaymentsScreen extends StatelessWidget {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => showRecordPaymentDialog(context),
         icon: const Icon(Icons.add_card_rounded),
-        label: const Text('Record Payment'),
+        label: Text(tr('Record Payment')),
       ),
     );
   }
@@ -381,14 +605,16 @@ Future<void> _handOverReceipt(
 
   final tenant = tenants.tenants.where((t) => t.id == payment.tenantId).firstOrNull;
   if (tenant == null) {
-    messenger.showSnackBar(const SnackBar(
-      content: Text('That tenant is no longer on file, so the receipt cannot be rebuilt.'),
+    messenger.showSnackBar(SnackBar(
+      content: Text(tr('That tenant is no longer on file, so the receipt cannot be rebuilt.')),
     ));
     return;
   }
 
-  final house = houses.getHouseById(tenant.houseId);
-  final room = house?.rooms.where((r) => r.id == tenant.roomId).firstOrNull;
+  // The property and room the payment was taken for — which is where the
+  // tenant was then, archived or vacated since or not.
+  final house = houses.findHouse(payment.houseId ?? tenant.houseId);
+  final room = houses.findRoom(payment.roomId ?? tenant.lastRoomId);
 
   try {
     if (share) {
@@ -408,7 +634,7 @@ Future<void> _handOverReceipt(
     }
   } catch (e) {
     messenger.showSnackBar(SnackBar(
-      content: Text('Could not produce the receipt: $e'),
+      content: Text(trp('Could not produce the receipt: {0}', [e])),
     ));
   }
 }

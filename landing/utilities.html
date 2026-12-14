@@ -5,27 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Utilities · Tenant Vision</title>
 <meta name="description" content="Split water and electricity bills between tenants.">
-<link rel="icon" href="assets/logo_icon.png">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/tv.css?v=20260914d">
+<link rel="stylesheet" href="assets/tv.css?v=20261114a">
 <script>
   document.documentElement.classList.add('tv-gate');
   setTimeout(function () { document.documentElement.classList.remove('tv-gate'); }, 5000);
 </script>
 <noscript><style>html.tv-gate body{visibility:visible}</style></noscript>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" defer></script>
-<script src="assets/tv-config.js?v=20260914d" defer></script>
-<script src="assets/tv-supabase.js?v=20260914d" defer></script>
-<script src="assets/tv-alerts.js?v=20260914d" defer></script>
-<script src="assets/tv-ui.js?v=20260914d" defer></script>
-<script src="assets/tv-auth.js?v=20260914d" defer></script>
-<script src="assets/tv-data.js?v=20260914d" defer></script>
-<script src="assets/tv-actions.js?v=20260914d" defer></script>
-<script src="assets/tv-page.js?v=20260914d" defer></script>
-<script src="assets/tv-shell.js?v=20260914d" defer></script>
-<script src="assets/pages/utilities.js?v=20260914d" defer></script>
+<script src="assets/vendor/supabase-js-2.116.0.js" defer></script>
+<script src="assets/tv-config.js?v=20261114a" defer></script>
+<script src="assets/tv-supabase.js?v=20261114a" defer></script>
+<script src="assets/tv-alerts.js?v=20261114a" defer></script>
+<script src="assets/tv-ui.js?v=20261114a" defer></script>
+<script src="assets/tv-auth.js?v=20261114a" defer></script>
+<script src="assets/tv-data.js?v=20261114a" defer></script>
+<script src="assets/tv-actions.js?v=20261114a" defer></script>
+<script src="assets/tv-page.js?v=20261114a" defer></script>
+<script src="assets/tv-shell.js?v=20261114a" defer></script>
+<script src="assets/pages/utilities.js?v=20261114a" defer></script>
 </head>
 <body data-page="utilities" data-title="Utilities" data-section="Property">
 <a class="skip" href="#main">Skip to content</a>
@@ -38,7 +39,7 @@
         <div>
           <p class="eyebrow">Property</p>
           <h1>Utilities</h1>
-          <p class="sub" id="pageSub">Split a shared water or electricity bill between the tenants in a house.</p>
+          <p class="sub" id="pageSub">Loading your utility bills…</p>
         </div>
         <div class="actions">
           <button class="btn btn-secondary" type="button" id="addTypeBtn">
@@ -52,45 +53,72 @@
         </div>
       </div>
 
-      <div class="stats" id="stats"></div>
-
-      <div class="tabs" id="tabs" role="tablist">
-        <button type="button" class="on" data-tab="bills" role="tab">Bills</button>
-        <button type="button" data-tab="types" role="tab">Utility types</button>
+      <!-- One property filter for the whole page: it scopes the totals, the
+           bills and the utility types alike, so it sits above all of them. -->
+      <div class="toolbar">
+        <button class="btn btn-secondary btn-sm" type="button" id="houseFilterBtn" aria-haspopup="menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10 12 3l9 7"/><path d="M5 10v10h14V10"/></svg>
+          <span id="houseFilterLabel">All properties</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>
+        </button>
+        <span id="scopeHint" style="font-size:12.5px;color:var(--text-3)">Showing bills and utility types for every property.</span>
+        <button class="err-link" type="button" id="clearHouseBtn" style="color:var(--green-700)" hidden>Show all properties</button>
       </div>
 
-      <section class="card" id="billsPanel">
+      <div class="stats" id="stats" aria-busy="true">
+        <div class="stat"><div class="head"><span class="sk w-40"></span></div><p class="value"><span class="sk w-60" style="height:22px"></span></p><p class="meta"><span class="sk w-80"></span></p></div>
+        <div class="stat"><div class="head"><span class="sk w-40"></span></div><p class="value"><span class="sk w-60" style="height:22px"></span></p><p class="meta"><span class="sk w-80"></span></p></div>
+        <div class="stat"><div class="head"><span class="sk w-40"></span></div><p class="value"><span class="sk w-60" style="height:22px"></span></p><p class="meta"><span class="sk w-80"></span></p></div>
+        <div class="stat"><div class="head"><span class="sk w-40"></span></div><p class="value"><span class="sk w-60" style="height:22px"></span></p><p class="meta"><span class="sk w-80"></span></p></div>
+      </div>
+
+      <div class="tabs" id="tabs" role="tablist" aria-label="Utilities">
+        <button type="button" class="on" data-tab="bills" role="tab" id="tabBills" aria-selected="true" aria-controls="billsPanel">Bills</button>
+        <button type="button" data-tab="types" role="tab" id="tabTypes" aria-selected="false" aria-controls="typesPanel">Utility types</button>
+      </div>
+
+      <section class="card" id="billsPanel" role="tabpanel" aria-labelledby="tabBills">
         <div class="card-head">
           <h2>Bills</h2>
           <div class="right">
             <span class="hint" id="billHint"></span>
-            <button class="btn btn-secondary btn-sm" type="button" id="houseFilterBtn">
-              <span id="houseFilterLabel">All properties</span>
+            <button class="btn btn-secondary btn-sm" type="button" id="exportBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M4 20h16"/></svg>
+              Export
             </button>
           </div>
         </div>
-        <div class="list" id="billList"></div>
+        <div class="list" id="billList" aria-busy="true">
+          <div class="list-row"><span class="lead"></span><span class="body"><span class="sk w-40"></span><span class="sk w-60" style="margin-top:8px"></span></span><span class="tail" style="width:90px"><span class="sk w-80"></span></span></div>
+          <div class="list-row"><span class="lead"></span><span class="body"><span class="sk w-40"></span><span class="sk w-60" style="margin-top:8px"></span></span><span class="tail" style="width:90px"><span class="sk w-80"></span></span></div>
+          <div class="list-row"><span class="lead"></span><span class="body"><span class="sk w-40"></span><span class="sk w-60" style="margin-top:8px"></span></span><span class="tail" style="width:90px"><span class="sk w-80"></span></span></div>
+        </div>
       </section>
 
-      <section class="card" id="typesPanel" hidden>
+      <section class="card" id="typesPanel" role="tabpanel" aria-labelledby="tabTypes" hidden>
         <div class="card-head">
           <h2>Utility types</h2>
-          <div class="right"><span class="hint">What you can bill for, per property</span></div>
+          <div class="right"><span class="hint" id="typeHint">What you can bill for, per property</span></div>
         </div>
+        <!-- The compact table keeps its minimum width and scrolls sideways on a
+             phone, rather than squeezing six columns into 360px. -->
         <div class="table-wrap compact">
-          <table class="tv" style="min-width:0">
+          <table class="tv">
             <caption class="sr">Utility types defined per property</caption>
             <thead>
               <tr>
                 <th scope="col">Utility</th>
                 <th scope="col">Property</th>
                 <th scope="col">How it splits</th>
-                <th scope="col">Default amount</th>
+                <th scope="col">Per tenant</th>
                 <th scope="col">Status</th>
                 <th scope="col"><span class="sr">Actions</span></th>
               </tr>
             </thead>
-            <tbody id="typeRows"></tbody>
+            <tbody id="typeRows">
+              <tr><td><span class="sk w-80"></span></td><td><span class="sk w-60"></span></td><td><span class="sk w-40"></span></td><td><span class="sk w-60"></span></td><td><span class="sk w-40"></span></td><td><span class="sk w-20"></span></td></tr>
+              <tr><td><span class="sk w-80"></span></td><td><span class="sk w-60"></span></td><td><span class="sk w-40"></span></td><td><span class="sk w-60"></span></td><td><span class="sk w-40"></span></td><td><span class="sk w-20"></span></td></tr>
+            </tbody>
           </table>
         </div>
       </section>

@@ -6,20 +6,33 @@
 //
 // It signs up a throwaway landlord, seeds the demo data, walks every app page,
 // and fails on any console error, failed request or missing content. Then it
-// deletes everything it created.
+// deletes everything it created, with reset_my_data().
+//
+// The sample data is loaded past the Free plan's limits (0023: three
+// properties and seventeen rooms where Free allows one and five), so while it
+// is there adding a property must be refused with the plan-limit sentence.
+// Section 5 asserts that, clears the sample, and only then checks that a
+// write round-trips.
+//
+// Works against the dev server and the deployed site alike: Cloudflare Pages
+// serves /dashboard where the dev server serves /dashboard.html.
 //
 // Flags:  --keep  leave the test account's data in place
 //         --head  run with a visible browser window
 import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { loadEnv, head, ok, bad, warn, info, fail, GREEN, RED, RESET, BOLD } from './_env.mjs';
+import { loadEnv, head, ok, bad, warn, info, fail, GREEN, RED, YELLOW, RESET, BOLD, DIM } from './_env.mjs';
 
 const env = loadEnv();
 const BASE = env.SITE_URL || 'http://localhost:8085';
 const KEEP = process.argv.includes('--keep');
 const HEADED = process.argv.includes('--head');
+
+/** A page by name, with or without .html — the route the deployed site serves. */
+const at = (page) => new RegExp(`/${page}(\\.html)?(\\?|#|$)`);
 
 const CHROME_CANDIDATES = [
   'C:/Program Files/Google/Chrome/Application/chrome.exe',
@@ -31,8 +44,11 @@ const CHROME_CANDIDATES = [
 
 let passed = 0;
 let failed = 0;
+let skipped = 0;
+const skippedWhy = [];
 const pass = (m) => { ok(m); passed++; };
 const fail_ = (m) => { bad(m); failed++; };
+const skip = (m) => { console.log(`  ${YELLOW}○ SKIP${RESET} ${m}`); skipped++; skippedWhy.push(m); };
 
 /* ------------------------------------------------------------------ */
 /* Minimal CDP client                                                  */
@@ -150,6 +166,7 @@ async function main() {
   );
 
   let cdp;
+  let tidy = null;   // removes the test account's data; set once an account exists
   const cleanup = () => {
     try { chrome.kill('SIGKILL'); } catch {}
     try { fs.rmSync(userDir, { recursive: true, force: true }); } catch {}
@@ -242,15 +259,48 @@ async function main() {
     head('1. Route guard');
     /* ---------------------------------------------------------------- */
     await goto(`${BASE}/dashboard.html`);
-    const guarded = await cdp.eval('return location.pathname + location.search;');
-    if (/login\.html/.test(guarded)) pass(`dashboard redirects to login when signed out`);
+    const guarded = await currentUrl(cdp);
+    if (at('login').test(guarded)) pass(`dashboard redirects to login when signed out`);
     else fail_(`dashboard did NOT redirect when signed out (landed on ${guarded})`);
 
     /* ---------------------------------------------------------------- */
     head('2. Sign-up');
     /* ---------------------------------------------------------------- */
     const email = `smoke-${Date.now()}@tenantvision.test`;
-    const password = 'Smoke-Test-9A!';
+    const password = `Smoke-${randomBytes(12).toString('base64url')}-9A!`;
+
+    /* From here on the account may hold data. Whatever fails below, it is
+       cleared before Chrome closes (unless --keep). */
+    tidy = async () => {
+      head('Cleanup');
+      if (KEEP) {
+        info(`--keep: the data of ${email} was left in place`);
+        return;
+      }
+      await goto(`${BASE}/login.html`);
+      const left = await cdp.eval(`
+        const s = await TVDB.auth.getSession();
+        if (!s.data.session) {
+          const signIn = await TVDB.auth.signInWithPassword({
+            email: ${JSON.stringify(email)}, password: ${JSON.stringify(password)}
+          });
+          if (signIn.error) return { noAccount: signIn.error.message };
+        }
+        const r = await TVDB.rpc('reset_my_data');
+        if (r.error) throw new Error(r.error.message);
+        const h = await TVDB.from('houses').select('id');
+        await TVDB.auth.signOut();
+        return { reset: String(r.data), houses: (h.data || []).length };
+      `);
+      if (left.noAccount) {
+        info(`nothing to clear: could not sign in as ${email} (${left.noAccount})`);
+        return;
+      }
+      left.houses === 0
+        ? pass(`reset_my_data() removed the test data (${left.reset})`)
+        : fail_(`clean-up left ${left.houses} propert${left.houses === 1 ? 'y' : 'ies'} behind`);
+      info(`account ${email} remains — delete in Authentication -> Users`);
+    };
 
     await goto(`${BASE}/signup.html`);
     noErrors('signup.html');
@@ -268,12 +318,16 @@ async function main() {
       return true;
     `);
 
-    const signedUp = await waitForUrl(cdp, /dashboard.html/, 20000);
+    const signedUp = await waitForUrl(cdp, at('dashboard'), 20000);
     if (signedUp) pass('sign-up created an account and landed on the dashboard');
     else {
       const where = await currentUrl(cdp);
       const shown = await cdp.eval('return document.body.innerText.slice(0,300);').catch(() => '');
-      fail_(`sign-up did not reach the dashboard (at ${where}) — ${String(shown).replace(/\s+/g,' ').slice(0,180)}`);
+      const captcha = await cdp.eval(
+        'const c = document.getElementById("captchaBox"); return !!(c && !c.hidden);'
+      ).catch(() => false);
+      fail_(`sign-up did not reach the dashboard (at ${where}) — ${String(shown).replace(/\s+/g,' ').slice(0,180)}` +
+            (captcha ? '\n      the sign-up form shows a bot check (TURNSTILE_SITE_KEY), which this test cannot pass' : ''));
     }
 
     /* ---------------------------------------------------------------- */
@@ -302,6 +356,9 @@ async function main() {
       ["reports.html", "#rows tr", "reports"],
       ["tenant-history.html", "#rows tr", "history"],
       ["settings.html", "#profileFields .field", "settings"],
+      ["plans.html", ".plan-card", "plans"],
+      ["sms.html", "#templateList .list-row", "sms"],
+      ["payment-return.html", "#payBody", "payment-return"],
       ["support.html", "#faqList .list-row", "support"],
     ];
 
@@ -310,7 +367,7 @@ async function main() {
          not proof the page exists. Look for its own data-page marker. */
       const html = await fetch(`${BASE}/${page}`).then((r) => (r.ok ? r.text() : "")).catch(() => "");
       if (!html.includes(`data-page="${slug}"`)) {
-        warn(`${page} — not built yet, skipped`);
+        skip(`${page} — not built yet`);
         continue;
       }
 
@@ -367,29 +424,85 @@ async function main() {
     }
 
     /* ---------------------------------------------------------------- */
-    head('5. A write round-trips');
+    head('5. The plan limit, then a write that round-trips  (0023)');
     /* ---------------------------------------------------------------- */
+    /* The sample is three properties on a Free plan that allows one, so a
+       fourth is refused — and the landlord must read the sentence, not the
+       code. Then the sample is cleared and the same write has to work. */
+    const limit = await cdp.eval(`
+      try {
+        const extra = await TVData.addHouse({
+          name: 'Smoke Test Villa', location: 'Testville', address: 'Plot 1',
+          property_type: 'single', units_per_floor: [3]
+        });
+        return { refused: false, id: extra && extra.id };
+      } catch (e) {
+        return {
+          refused: true,
+          code: e.tvCode || (TVData.errorInfo ? TVData.errorInfo(e).code : null) || null,
+          message: String(e.message || '')
+        };
+      }
+    `);
+    if (limit.refused && limit.code === 'PLAN_LIMIT') {
+      pass(`with the sample loaded, a 4th property is refused: "${limit.message}"`);
+      !/^[A-Z_]{3,}:/.test(limit.message) && /upgrade/i.test(limit.message)
+        ? pass('the landlord reads the sentence and the way out, not the code')
+        : fail_(`the message shown is not the plain sentence: "${limit.message}"`);
+    } else if (limit.refused) {
+      fail_(`adding a property failed, but not with PLAN_LIMIT: ${limit.code} "${limit.message}"`);
+    } else {
+      fail_('a 4th property was accepted on the Free plan — the limit is not enforced');
+    }
+
     const written = await cdp.eval(`
+      const reset = typeof TVData.resetMyData === 'function'
+        ? await TVData.resetMyData()
+        : await TVDB.rpc('reset_my_data').then(r => { if (r.error) throw r.error; return r.data; });
+      const cleared = await TVData.load(true);
       const created = await TVData.addHouse({
-        name: 'Smoke Test Villa', location: 'Testville', address: 'Plot 1'
+        name: 'Smoke Test Villa', location: 'Testville', address: 'Plot 1',
+        property_type: 'single', units_per_floor: [3]
       });
       const fresh = await TVData.load(true);
       const found = fresh.houses.find(h => h.id === created.id);
+      const rooms = fresh.rooms.filter(r => r.house_id === created.id);
       await TVData.deleteHouse(created.id);
       const after = await TVData.load(true);
       return {
+        reset: String(reset),
+        clearedHouses: cleared.houses.length + (cleared.archivedHouses || []).length,
         created: !!created.id,
         readBack: !!found,
+        provisioned: rooms.length,
+        allVacant: rooms.every(r => r.status === 'vacant'),
+        allUnpriced: rooms.every(r => Number(r.rent_amount) === 0),
         removed: !after.houses.some(h => h.id === created.id),
         landlordScoped: created.landlord_id === (await TVDB.auth.getUser()).data.user.id
       };
     `);
-    written.created ? pass('insert succeeded') : fail_('insert failed');
+    written.clearedHouses === 0
+      ? pass(`reset_my_data() cleared the sample (${written.reset})`)
+      : fail_(`after reset_my_data() ${written.clearedHouses} properties remain`);
+    written.created ? pass('insert succeeded — the Free plan has room again') : fail_('insert failed');
     written.readBack ? pass('the new row reads back') : fail_('the new row did not read back');
+    written.provisioned === 3
+      ? pass('3 rooms were provisioned with the property, not added by hand')
+      : fail_(`3 rooms should have been provisioned, got ${written.provisioned}`);
+    written.allVacant
+      ? pass('every provisioned room starts vacant')
+      : fail_('a provisioned room did not start vacant');
+    // Rooms in one building are not worth the same, so the creation form asks
+    // for no price at all — rent is agreed per room, with the tenant who takes it.
+    written.allUnpriced
+      ? pass('and unpriced — rent is agreed per room, not per property')
+      : fail_('a provisioned room was given a price at creation');
     written.landlordScoped
       ? pass('landlord_id was stamped from the session')
       : fail_('landlord_id was NOT the signed-in user');
-    written.removed ? pass('delete succeeded') : fail_('delete failed');
+    // A property with no tenants or payments can still be deleted; one with
+    // history is refused (HAS_HISTORY) and archived instead.
+    written.removed ? pass('delete succeeded (an empty property has no history to keep)') : fail_('delete failed');
 
     /* ---------------------------------------------------------------- */
     head('6. Sign out');
@@ -401,29 +514,21 @@ async function main() {
       return !s.data.session;
     `);
     out ? pass('sign-out clears the session') : fail_('session survived sign-out');
-
-    /* ---------------------------------------------------------------- */
-    if (!KEEP) {
-      head('Cleanup');
-      await goto(`${BASE}/login.html`);
-      await cdp.eval(`
-        await TVDB.auth.signInWithPassword({
-          email: ${JSON.stringify(email)}, password: ${JSON.stringify(password)}
-        });
-        await TVDB.rpc('reset_my_data');
-        await TVDB.auth.signOut();
-      `);
-      info(`test data removed (account ${email} remains — delete in Authentication -> Users)`);
-    }
   } catch (err) {
     fail_(err.message);
   } finally {
+    if (tidy) {
+      try { await tidy(); } catch (e) { fail_(`clean-up failed: ${e.message}`); }
+    }
     cleanup();
   }
 
   head('Result');
   const colour = failed === 0 ? GREEN : RED;
-  console.log(`  ${colour}${passed} passed, ${failed} failed${RESET}\n`);
+  console.log(`  ${colour}${BOLD}${failed === 0 ? 'PASS' : 'FAIL'}${RESET}${colour}  ` +
+              `${passed} passed, ${failed} failed, ${skipped} skipped${RESET}`);
+  for (const why of skippedWhy) console.log(`  ${DIM}  skipped: ${why}${RESET}`);
+  console.log();
   process.exit(failed === 0 ? 0 : 1);
 }
 

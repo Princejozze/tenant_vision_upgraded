@@ -40,11 +40,27 @@
     return U.MONTHS[Number(parts[1]) - 1] + ' ' + parts[0];
   }
 
+  /**
+   * Where a completed payment belongs in the report. Rent is income. So are
+   * utility, penalty and other payments, shown apart because they are not
+   * what the property earns. A deposit is NOT income: it is the tenant's
+   * money, held against damage and normally handed back, so it is shown as
+   * held and kept out of income and profit.
+   */
+  function kindOf(p) {
+    var type = p.payment_type || 'rent';
+    if (type === 'rent') return 'rent';
+    if (type === 'deposit') return 'deposit';
+    return 'other';
+  }
+
   function buildBuckets(data) {
     var buckets = {};
 
     function bucket(key) {
-      if (!buckets[key]) buckets[key] = { key: key, income: 0, expenses: 0, count: 0 };
+      if (!buckets[key]) {
+        buckets[key] = { key: key, rent: 0, other: 0, deposits: 0, expenses: 0, count: 0 };
+      }
       return buckets[key];
     }
 
@@ -53,7 +69,10 @@
       var k = keyOf(p.payment_date);
       if (!k) return;
       var b = bucket(k);
-      b.income += Number(p.amount || 0);
+      var kind = kindOf(p);
+      if (kind === 'rent') b.rent += Number(p.amount || 0);
+      else if (kind === 'deposit') b.deposits += Number(p.amount || 0);
+      else b.other += Number(p.amount || 0);
       b.count += 1;
     });
 
@@ -68,32 +87,65 @@
       .reverse()
       .map(function (k) {
         var b = buckets[k];
+        b.income = b.rent + b.other;
         b.net = b.income - b.expenses;
         return b;
       });
   }
 
+  /** Deposits handed over by tenants still renting — money held, not earned. */
+  function depositsHeld(data) {
+    var held = 0;
+    var fromPast = 0;
+    data.tenants.forEach(function (t) {
+      (t.payments || []).forEach(function (p) {
+        if (p.status !== 'completed' || kindOf(p) !== 'deposit') return;
+        if (t.status === 'active') held += Number(p.amount || 0);
+        else fromPast += Number(p.amount || 0);
+      });
+    });
+    return { held: held, fromPast: fromPast };
+  }
+
   function render(data) {
     var rows = buildBuckets(data);
-    var totalIncome = rows.reduce(function (s, r) { return s + r.income; }, 0);
-    var totalExpenses = rows.reduce(function (s, r) { return s + r.expenses; }, 0);
+    function sum(field) {
+      return rows.reduce(function (s, r) { return s + r[field]; }, 0);
+    }
+    var totalRent = sum('rent');
+    var totalOther = sum('other');
+    var totalIncome = totalRent + totalOther;
+    var totalExpenses = sum('expenses');
+    var net = totalIncome - totalExpenses;
+    var deposits = depositsHeld(data);
+    var collection = TVActions.rentCollection(data);
     var s = TVData.summary(data);
 
     document.getElementById('pageSub').textContent = data.payments.length
-      ? U.tzs(totalIncome) + ' collected and ' + U.tzs(totalExpenses) +
-        ' spent, across ' + rows.length + (rows.length === 1 ? ' period.' : ' periods.')
+      ? U.tzs(totalIncome) + ' earned and ' + U.tzs(totalExpenses) +
+        ' spent, across ' + rows.length + (rows.length === 1 ? ' period' : ' periods') +
+        '. Deposits are held for tenants, so they are not counted as income.'
       : 'Record a payment or an expense and the figures will appear here.';
 
     document.getElementById('stats').innerHTML = [
-      stat('wallet', 'Total income', U.tzsMarkup(totalIncome),
-        data.payments.length + (data.payments.length === 1 ? ' receipt' : ' receipts'), 'is-ok'),
-      stat('minus', 'Total expenses', U.tzsMarkup(totalExpenses),
+      stat('wallet', 'Rent collected', U.tzsMarkup(totalRent),
+        collection.billed
+          ? Math.round(collection.rate) + '% of rent billed to current tenants'
+          : 'No rent billed yet',
+        'is-ok'),
+      stat('receipt', 'Other income', U.tzsMarkup(totalOther),
+        'Utilities, penalties and other payments'),
+      stat('minus', 'Expenses', U.tzsMarkup(totalExpenses),
         expenses.length + (expenses.length === 1 ? ' entry' : ' entries'),
         totalExpenses ? 'is-warn' : ''),
-      stat('chart', 'Net profit', U.tzsMarkup(totalIncome - totalExpenses),
-        totalIncome ? Math.round(((totalIncome - totalExpenses) / totalIncome) * 100) + '% margin' : '—',
-        totalIncome - totalExpenses >= 0 ? 'is-ok' : 'is-danger'),
-      stat('clock', 'Still owed', U.tzsMarkup(s.outstanding),
+      stat('chart', 'Net profit', U.tzsMarkup(net),
+        totalIncome ? Math.round((net / totalIncome) * 100) + '% margin · deposits excluded' : '—',
+        net >= 0 ? 'is-ok' : 'is-danger'),
+      stat('home', 'Deposits held', U.tzsMarkup(deposits.held),
+        deposits.fromPast
+          ? 'From current tenants · ' + U.tzs(deposits.fromPast) + ' was paid by tenants who have left'
+          : 'From current tenants · not income'),
+      stat('clock', 'Rent still owed', U.tzsMarkup(s.outstanding),
         s.overdueCount
           ? 'From ' + s.overdueCount + (s.overdueCount === 1 ? ' tenant' : ' tenants')
           : 'Everyone is up to date',
@@ -110,12 +162,16 @@
     document.getElementById('periodCol').textContent = period === 'monthly' ? 'Month' : 'Year';
 
     if (!rows.length) {
-      U.emptyRow(body, 5, {
+      U.emptyRow(body, 7, {
         icon: 'chart',
         title: 'Nothing to report yet',
         text: 'Once you record payments and expenses, they are summarised here.',
       });
       return;
+    }
+
+    function cell(n) {
+      return '<td class="num">' + (n ? U.money(n) : '—') + '</td>';
     }
 
     body.innerHTML = rows
@@ -124,10 +180,12 @@
           '<tr>' +
             '<td class="strong">' + U.esc(labelOf(r.key)) + '</td>' +
             '<td class="num">' + r.count + '</td>' +
-            '<td class="num">' + U.money(r.income) + '</td>' +
-            '<td class="num">' + (r.expenses ? U.money(r.expenses) : '—') + '</td>' +
+            cell(r.rent) +
+            cell(r.other) +
+            cell(r.expenses) +
             '<td class="num" style="color:' +
               (r.net >= 0 ? 'var(--ok)' : 'var(--danger)') + '">' + U.money(r.net) + '</td>' +
+            cell(r.deposits) +
           '</tr>'
         );
       })
@@ -172,12 +230,15 @@
     body.querySelectorAll('[data-del]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var e = expenses.find(function (x) { return x.id === btn.dataset.del; });
+        if (!e) return;
         U.confirm({
           title: 'Delete this expense?',
           message: U.tzs(e.amount) + ' — ' + e.category + ' on ' + U.date(e.expense_date) + '.',
           confirmLabel: 'Delete',
           onConfirm: function () {
-            return TVData.deleteExpense(e.id);
+            return TVData.deleteExpense(e.id).catch(function (err) {
+              throw TVActions.cleanError(err);
+            });
           },
         }).then(function (done) {
           if (done) refresh();
@@ -199,8 +260,10 @@
     }
 
     var totals = data.houses.map(function (h) {
+      /* Earned here: rent and other income. Deposits are held, not earned. */
       var collected = data.payments.reduce(function (sum, p) {
-        return p.status === 'completed' && p.tenant && p.tenant.house_id === h.id
+        var houseId = p.tenant ? p.tenant.house_id : p.house_id;
+        return p.status === 'completed' && houseId === h.id && kindOf(p) !== 'deposit'
           ? sum + Number(p.amount || 0)
           : sum;
       }, 0);
@@ -258,6 +321,8 @@
         if (!v.house_id) v.house_id = null;
         return TVData.addExpense(v).then(function () {
           U.tvOk('Expense recorded.');
+        }).catch(function (err) {
+          throw TVActions.cleanError(err);
         });
       },
     }).then(function (saved) {
@@ -274,7 +339,7 @@
       .catch(function (err) {
         TVAlert.toast({
           label: 'Could not load expenses',
-          message: TVPage.friendly(err).message,
+          message: TVActions.errorInfo(err).message,
           onDismiss: false,
         });
       });
@@ -305,9 +370,10 @@
     }
     U.csv(
       'tenant-vision-' + period + '-report-' + TVData.toDateInput(new Date()) + '.csv',
-      [period === 'monthly' ? 'Month' : 'Year', 'Payments', 'Income (TZS)', 'Expenses (TZS)', 'Net profit (TZS)'],
+      [period === 'monthly' ? 'Month' : 'Year', 'Payments', 'Rent (TZS)', 'Other income (TZS)',
+       'Expenses (TZS)', 'Net profit (TZS)', 'Deposits received, not income (TZS)'],
       rows.map(function (r) {
-        return [labelOf(r.key), r.count, r.income, r.expenses, r.net];
+        return [labelOf(r.key), r.count, r.rent, r.other, r.expenses, r.net, r.deposits];
       })
     );
   });

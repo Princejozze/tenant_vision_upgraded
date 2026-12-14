@@ -5,6 +5,7 @@ import '../../services/supabase_auth_service.dart';
 import '../../services/supabase_house_service.dart';
 import '../../services/supabase_payment_service.dart';
 import '../../services/supabase_tenant_service.dart';
+import '../onboarding/onboarding_screen.dart';
 import 'login_screen.dart';
 
 /// Decides what the app shows: the sign-in flow, or the app itself.
@@ -26,6 +27,19 @@ class AuthGate extends StatefulWidget {
 class _AuthGateState extends State<AuthGate> {
   String? _loadedForUser;
 
+  // null while we are still asking shared preferences. Rendering the intro
+  // before the answer arrives would flash it at every returning landlord, so
+  // the gate waits rather than guesses.
+  bool? _seenIntro;
+
+  @override
+  void initState() {
+    super.initState();
+    OnboardingScreen.seen().then((seen) {
+      if (mounted) setState(() => _seenIntro = seen);
+    });
+  }
+
   void _loadDataFor(String userId) {
     // Guard against re-fetching on every rebuild, and against re-using the
     // previous landlord's data if a different account signs in.
@@ -46,6 +60,22 @@ class _AuthGateState extends State<AuthGate> {
   @override
   Widget build(BuildContext context) {
     final auth = context.watch<SupabaseAuthService>();
+
+    if (_seenIntro == null) {
+      return const Scaffold(
+        body: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    // The intro comes before sign-in: it is what the app is for, which is the
+    // one thing a person needs before being asked for an email address. It is
+    // skipped entirely for anyone who already has a session, because they have
+    // plainly seen it.
+    if (_seenIntro == false && !auth.isAuthenticated) {
+      return OnboardingScreen(
+        onDone: () => setState(() => _seenIntro = true),
+      );
+    }
 
     if (!auth.isAuthenticated) {
       _loadedForUser = null;

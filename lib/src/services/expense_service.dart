@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
+import 'paged_query.dart';
 import 'supabase_auth_service.dart';
 import 'supabase_config.dart';
 
@@ -34,13 +35,13 @@ class ExpenseService extends ChangeNotifier {
     _isLoading = true;
     notifyListeners();
     try {
-      final rows = await _client
+      // Paged: a plain select stops at 1000 rows without saying so.
+      final rows = await fetchAllRows(() => _client
           .from('expenses')
           .select()
-          .order('expense_date', ascending: false);
-      _expenses = (rows as List)
-          .map((j) => Expense.fromSupabase(j as Map<String, dynamic>))
-          .toList();
+          .order('expense_date', ascending: false)
+          .order('id'));
+      _expenses = rows.map(Expense.fromSupabase).toList();
       _errorMessage = null;
     } catch (e) {
       _errorMessage = friendlyAuthMessage(e);

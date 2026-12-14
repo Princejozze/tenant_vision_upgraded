@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/language_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
@@ -124,7 +125,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     if (_awaitingConfirmation) {
       return AuthScaffold(
-        title: 'Check your inbox',
+        title: tr('Check your inbox'),
         subtitle:
             'We sent a confirmation link to ${_email.text.trim()}. '
             'Open it to activate your account, then sign in.',
@@ -133,7 +134,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
             height: 48,
             child: ElevatedButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Back to sign in'),
+              child: Text(tr('Back to sign in')),
             ),
           ),
         ],
@@ -143,17 +144,17 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final strength = PasswordStrengthChecker.check(_password.text);
 
     return AuthScaffold(
-      title: 'Create your account',
-      subtitle: 'Free for one property. Upgrade only when you grow.',
+      title: tr('Create your account'),
+      subtitle: tr('Free for one property. Upgrade only when you grow.'),
       footer: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Text('Already have an account? ',
+          Text(tr('Already have an account? '),
               style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF64748B))),
           GestureDetector(
             onTap: () => Navigator.of(context).pop(),
             child: Text(
-              'Sign in',
+              tr('Sign in'),
               style: GoogleFonts.inter(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -165,11 +166,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
       ),
       children: [
         if (_formError != null)
-          InlineError(label: 'Sign-up Error', message: _formError!),
+          InlineError(label: tr('Sign-up Error'), message: _formError!),
 
         AuthField(
           controller: _name,
-          label: 'Full name',
+          label: tr('Full name'),
           hint: 'Asha Mwinyi',
           icon: Icons.person_outline,
           autofillHints: const [AutofillHints.name],
@@ -177,7 +178,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
         AuthField(
           controller: _email,
-          label: 'Email address',
+          label: tr('Email address'),
           hint: 'you@example.co.tz',
           icon: Icons.mail_outline,
           keyboardType: TextInputType.emailAddress,
@@ -186,7 +187,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
         AuthField(
           controller: _phone,
-          label: 'Phone number (optional)',
+          label: tr('Phone number (optional)'),
           hint: '+255 7xx xxx xxx',
           icon: Icons.phone_outlined,
           keyboardType: TextInputType.phone,
@@ -194,8 +195,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         ),
         AuthField(
           controller: _password,
-          label: 'Password',
-          hint: 'At least 8 characters',
+          label: tr('Password'),
+          hint: tr('At least 8 characters'),
           icon: Icons.lock_outline,
           obscure: _obscure,
           errorText: _passwordError,
@@ -211,8 +212,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         const SizedBox(height: 14),
         AuthField(
           controller: _confirm,
-          label: 'Confirm password',
-          hint: 'Type it again',
+          label: tr('Confirm password'),
+          hint: tr('Type it again'),
           icon: Icons.lock_outline,
           obscure: _obscure,
           errorText: _confirmError,
@@ -237,7 +238,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 child: Padding(
                   padding: const EdgeInsets.only(top: 10),
                   child: Text(
-                    'I agree to the Terms of Service and Privacy Policy.',
+                    tr('I agree to the Terms of Service and Privacy Policy.'),
                     style: GoogleFonts.inter(
                         fontSize: 13, height: 1.45, color: const Color(0xFF475569)),
                   ),
@@ -249,7 +250,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         if (_termsError != null)
           Padding(
             padding: const EdgeInsets.only(top: 6),
-            child: InlineError(label: 'Terms Error', message: _termsError!),
+            child: InlineError(label: tr('Terms Error'), message: _termsError!),
           ),
 
         const SizedBox(height: 12),
@@ -262,7 +263,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     width: 18, height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
-                : const Text('Create account'),
+                : Text(tr('Create account')),
           ),
         ),
       ],

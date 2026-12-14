@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SMS to tenants · Tenant Vision</title>
+<meta name="description" content="Rent reminders, receipts and announcements sent to your tenants by SMS.">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/tv.css?v=20261114a">
+<script>
+  document.documentElement.classList.add('tv-gate');
+  setTimeout(function () { document.documentElement.classList.remove('tv-gate'); }, 5000);
+</script>
+<noscript><style>html.tv-gate body{visibility:visible}</style></noscript>
+<script src="assets/vendor/supabase-js-2.116.0.js" defer></script>
+<script src="assets/tv-config.js?v=20261114a" defer></script>
+<script src="assets/tv-supabase.js?v=20261114a" defer></script>
+<script src="assets/tv-alerts.js?v=20261114a" defer></script>
+<script src="assets/tv-ui.js?v=20261114a" defer></script>
+<script src="assets/tv-auth.js?v=20261114a" defer></script>
+<script src="assets/tv-data.js?v=20261114a" defer></script>
+<script src="assets/tv-actions.js?v=20261114a" defer></script>
+<script src="assets/tv-page.js?v=20261114a" defer></script>
+<script src="assets/tv-shell.js?v=20261114a" defer></script>
+<script src="assets/pages/sms.js?v=20261114a" defer></script>
+</head>
+<body data-page="sms" data-title="SMS to tenants" data-section="Account">
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="app">
+  <main class="main" id="main">
+    <div class="page">
+
+      <div class="page-head">
+        <div>
+          <p class="eyebrow">Account</p>
+          <h1>SMS to tenants</h1>
+          <p class="sub" id="pageSub">Rent reminders, receipts and utility bills, sent from TENANCY.</p>
+        </div>
+      </div>
+
+      <div class="grid-main">
+        <div class="stack">
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Your SMS</h2>
+              <span class="right" id="planPill"></span>
+            </div>
+            <div class="card-body" id="usageBlock"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head"><h2>Sending</h2></div>
+            <div class="card-body" id="settingsBlock"></div>
+          </section>
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Messages</h2>
+              <span class="hint" id="templatesHint">Placeholders are filled in for each tenant.</span>
+            </div>
+            <div class="list" id="templateList"></div>
+          </section>
+
+        </div>
+        <div class="stack">
+
+          <section class="card">
+            <div class="card-head">
+              <h2>Recent messages</h2>
+              <span class="hint">What went out, and why anything did not.</span>
+            </div>
+            <div class="list" id="logList"></div>
+          </section>
+
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+</body>
+</html>

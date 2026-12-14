@@ -22,7 +22,8 @@
     document.getElementById('pageSub').textContent = s.properties
       ? s.properties + (s.properties === 1 ? ' property' : ' properties') +
         ' · ' + s.activeLeases + (s.activeLeases === 1 ? ' active lease' : ' active leases') +
-        ' · ' + U.tzs(s.collectedThisMonth) + ' collected this month'
+        ' · ' + U.tzs(s.rentCollectedThisMonth != null ? s.rentCollectedThisMonth : s.collectedThisMonth) +
+        ' rent collected this month'
       : 'No properties yet. Add your first one to get started.';
 
     renderBanner(data, s);
@@ -79,9 +80,13 @@
   }
 
   function renderStats(s) {
+    /* Rent against rent: a deposit taken this month is not rent collected. */
+    var rentIn = s.rentCollectedThisMonth != null ? s.rentCollectedThisMonth : s.collectedThisMonth;
+    var otherIn = Math.max(0, Number(s.collectedThisMonth || 0) - Number(rentIn || 0));
     document.getElementById('stats').innerHTML = [
-      stat('wallet', 'Collected this month', U.tzsMarkup(s.collectedThisMonth),
-        'Of ' + U.tzs(s.expectedMonthly) + ' billed monthly'),
+      stat('wallet', 'Rent collected this month', U.tzsMarkup(rentIn),
+        'Of ' + U.tzs(s.expectedMonthly) + ' billed monthly' +
+        (otherIn ? ' · ' + U.tzs(otherIn) + ' other' : '')),
       stat('check', 'Occupancy', Math.round(s.occupancyRate) + '<span class="cur">%</span>',
         s.occupied + ' of ' + s.rooms + ' rooms let',
         s.occupancyRate >= 80 ? 'is-ok' : s.occupancyRate >= 50 ? '' : 'is-warn'),
@@ -192,13 +197,17 @@
 
     body.innerHTML = recent
       .map(function (p) {
+        /* A voided receipt stays in the list — struck through, never counted. */
+        var isVoid = p.status === 'cancelled';
         return (
-          '<tr style="cursor:pointer" data-receipt="' + p.id + '">' +
+          '<tr style="cursor:pointer" data-receipt="' + U.esc(p.id) + '">' +
             '<td class="id">' + U.esc(p.receipt_number || '—') + '</td>' +
             '<td class="strong">' + U.esc(p.tenantName) + '</td>' +
-            '<td>' + U.esc(U.label(p.payment_method)) + '</td>' +
+            '<td>' + U.esc(U.label(p.payment_method)) +
+              (isVoid ? ' ' + U.pill('cancelled', 'Void') : '') + '</td>' +
             '<td>' + U.date(p.payment_date) + '</td>' +
-            '<td class="num">' + U.money(p.amount) + '</td>' +
+            '<td class="num"' + (isVoid ? ' style="text-decoration:line-through;color:var(--text-3)"' : '') +
+              '>' + U.money(p.amount) + '</td>' +
           '</tr>'
         );
       })
@@ -291,30 +300,33 @@
     });
   }
 
-  /* ---- leases ending soon ---- */
+  /* ---- rent running out soon ----
+     A tenancy has no fixed expiry to count down to — it runs for as long as it
+     is paid for. What is worth seeing coming is whose rent is about to run out,
+     which is their paid-through date. */
   function renderLeases(data, s) {
     var host = document.getElementById('leaseList');
-    var rows = s.leasesEndingSoon.slice(0, 5);
+    var rows = s.rentRunningOut.slice(0, 5);
 
     if (!rows.length) {
       U.empty(host, {
         icon: 'calendar',
-        title: 'No leases ending soon',
-        text: 'Nothing expires in the next 60 days.',
+        title: 'No rent running out soon',
+        text: 'Every tenant is paid up beyond the next 60 days.',
       });
       return;
     }
 
     host.innerHTML = rows
       .map(function (t) {
-        var days = TVData.daysBetween(new Date(), TVData.parseDate(t.lease_end_date));
+        var days = TVData.daysBetween(new Date(), t.paidThrough);
         return (
           '<div class="list-row">' +
             '<span class="lead">' + U.icon('calendar') + '</span>' +
             '<span class="body"><b>' + U.esc(t.fullName) + '</b>' +
               '<span>' + U.esc(t.houseName) + ' · ' + U.esc(t.roomNumber) + '</span></span>' +
             '<span class="tail"><b>' + days + ' days</b>' +
-              '<span>' + U.date(t.lease_end_date) + '</span></span>' +
+              '<span>' + U.date(t.paidThrough) + '</span></span>' +
           '</div>'
         );
       })

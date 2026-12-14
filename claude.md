@@ -4,9 +4,9 @@
 
 ## Quick Reference
 - **Root Directory:** `c:\Users\LENOVO\GLSDYNESS\new_tenant_vision_app\upgraded tenant app`
-- **Current Phase:** Phase 5: Trigger (Completed — Web & Android APK Deployed)
+- **Current Phase:** Phase 7: Launch hardening (migrations 0023–0026 written; apply pending)
 - **Primary Database:** Supabase PostgreSQL (`db.egilvyktiymceducwfzl.supabase.co`)
-- **Delivery Targets:** Flutter Android APK + Flutter Web App
+- **Delivery Targets:** Flutter Android APK + Flutter Web App + Static web on Cloudflare Pages (`node tools/build_site.mjs` → `dist/`)
 - **Layer Structure:**
   - Layer 1: SOPs in `architecture/`
   - Layer 2: Decision / Router / Provider state

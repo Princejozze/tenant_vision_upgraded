@@ -1,7 +1,8 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../models/payment.dart';
-import 'supabase_auth_service.dart';
+import '../utils/app_errors.dart';
+import 'paged_query.dart';
 import 'supabase_config.dart';
 
 class SupabasePaymentService extends ChangeNotifier {
@@ -10,10 +11,23 @@ class SupabasePaymentService extends ChangeNotifier {
   List<Payment> _payments = [];
   bool _isLoading = false;
   String? _errorMessage;
+  String? _errorCode;
 
   List<Payment> get payments => _payments;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
+  String? get errorCode => _errorCode;
+
+  /// The last failure with its code, for [showAppError].
+  AppError? get lastError => _errorMessage == null
+      ? null
+      : AppError(code: _errorCode, message: _errorMessage!);
+
+  void _fail(Object e) {
+    final err = AppError.from(e);
+    _errorMessage = err.message;
+    _errorCode = err.code;
+  }
 
   double get totalCollected => _payments
       .where((p) => p.status == PaymentStatus.completed)
@@ -22,19 +36,20 @@ class SupabasePaymentService extends ChangeNotifier {
   Future<void> fetchPayments() async {
     _isLoading = true;
     _errorMessage = null;
+    _errorCode = null;
     notifyListeners();
 
     try {
-      final response = await _client
+      // Paged: a plain select stops at 1000 rows without saying so.
+      final rows = await fetchAllRows(() => _client
           .from('payments')
           .select()
-          .order('payment_date', ascending: false);
+          .order('payment_date', ascending: false)
+          .order('id'));
 
-      _payments = (response as List)
-          .map((json) => Payment.fromSupabase(json as Map<String, dynamic>))
-          .toList();
+      _payments = rows.map(Payment.fromSupabase).toList();
     } catch (e) {
-      _errorMessage = e.toString();
+      _fail(e);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -75,19 +90,28 @@ class SupabasePaymentService extends ChangeNotifier {
           'p_payment_type': paymentType.name,
           'p_reference': reference,
           'p_notes': notes,
-          'p_payment_date': (paymentDate ?? DateTime.now()).toIso8601String(),
+          // UTC, with its Z. DateTime.now().toIso8601String() has no offset
+          // at all, Postgres reads that as UTC, and every payment recorded
+          // from the phone landed three hours late — after midnight, on the
+          // wrong day.
+          'p_payment_date': (paymentDate ?? DateTime.now()).toUtc().toIso8601String(),
         },
       );
 
       final created = Payment.fromSupabase(
         Map<String, dynamic>.from(response as Map),
       );
-      _payments.insert(0, created);
+      // Newest first, by payment date: a payment dated back to a move-in
+      // belongs further down, not at the top.
+      final at = _payments
+          .indexWhere((p) => p.paymentDate.isBefore(created.paymentDate));
+      _payments.insert(at == -1 ? _payments.length : at, created);
       _errorMessage = null;
+      _errorCode = null;
       notifyListeners();
       return created;
     } catch (e) {
-      _errorMessage = friendlyAuthMessage(e);
+      _fail(e);
       notifyListeners();
       return null;
     }

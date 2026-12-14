@@ -124,13 +124,23 @@ class UtilityBill {
     return paidCount > 0 ? 'partial' : 'pending';
   }
 
+  /// A bill belongs to a month, not a day: always the 1st, which is what the
+  /// database stores and what one-bill-per-utility-per-month is checked on.
+  static String monthKey(DateTime d) {
+    final m = d.month.toString().padLeft(2, '0');
+    return '${d.year}-$m-01';
+  }
+
+  /// Whole shillings go over the wire as whole numbers.
+  static num _wire(double v) => v == v.roundToDouble() ? v.round() : v;
+
   Map<String, dynamic> toSupabase() => {
         'house_id': houseId,
         if (utilityTypeId != null) 'utility_type_id': utilityTypeId,
         'utility_type_name': utilityTypeName,
-        'month': month.toIso8601String().split('T').first,
-        'total_amount': totalAmount,
-        'tenant_amounts': tenantAmounts,
+        'month': monthKey(month),
+        'total_amount': _wire(totalAmount),
+        'tenant_amounts': tenantAmounts.map((k, v) => MapEntry(k, _wire(v))),
         'tenant_paid_status': tenantPaidStatus,
         if (notes != null) 'notes': notes,
       };
@@ -155,7 +165,7 @@ class UtilityBill {
       tenantAmounts: amounts,
       tenantPaidStatus: paid,
       notes: json['notes'] as String?,
-      createdAt: DateTime.tryParse('${json['created_at']}'),
+      createdAt: DateTime.tryParse('${json['created_at']}')?.toLocal(),
     );
   }
 }

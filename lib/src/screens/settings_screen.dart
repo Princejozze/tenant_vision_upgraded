@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
+import '../theme/app_theme.dart';
+import '../widgets/photo_field.dart';
+import '../services/image_service.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
+import 'plans_screen.dart';
+import 'sms_settings_screen.dart';
+import '../services/app_config.dart';
 import '../services/supabase_auth_service.dart';
 import '../services/supabase_house_service.dart';
 import '../services/supabase_payment_service.dart';
 import '../services/supabase_tenant_service.dart';
+import '../services/language_service.dart';
 
 /// Account settings — the Flutter counterpart of `landing/settings.html`.
 ///
@@ -26,36 +34,35 @@ class SettingsScreen extends StatelessWidget {
     final houses = context.watch<SupabaseHouseService>();
     final tenants = context.watch<SupabaseTenantService>();
     final payments = context.watch<SupabasePaymentService>();
+    final lang = context.watch<LanguageService>();
     final profile = auth.profile ?? const <String, dynamic>{};
 
     return ListView(
       padding: const EdgeInsets.all(20),
       children: [
-        _profileCard(context, auth),
+        _profileCard(context, auth, lang),
         const SizedBox(height: 16),
 
-        _section('Preferences', [
+        _section(lang.t('Preferences'), [
           _dropdownTile(
             context,
             icon: Icons.language,
-            title: 'Language',
+            title: lang.t('Language'),
             value: (profile['language'] as String?) == 'sw' ? 'Kiswahili' : 'English',
             options: const ['English', 'Kiswahili'],
-            onChanged: (v) => auth.updateProfile(
-              {'language': v == 'Kiswahili' ? 'sw' : 'en'},
-            ),
+            onChanged: (v) => lang.setLanguage(v == 'Kiswahili' ? AppLanguage.swahili : AppLanguage.english),
           ),
           SwitchListTile(
             secondary: const Icon(Icons.notifications_outlined),
-            title: const Text('Rent reminders'),
-            subtitle: const Text('A daily nudge about rent that is due'),
+            title: Text(lang.t('Rent reminders')),
+            subtitle: Text(lang.t('A daily nudge about rent that is due', 'Kikumbusho cha kila siku kuhusu kodi inayodaiwa')),
             value: profile['notifications_enabled'] != false,
             onChanged: (v) => auth.updateProfile({'notifications_enabled': v}),
           ),
           _dropdownTile(
             context,
             icon: Icons.schedule,
-            title: 'Reminder schedule',
+            title: lang.t('Reminder schedule'),
             value: switch (profile['notification_frequency'] as String?) {
               'twice_daily' => 'Twice a day',
               'weekly_sunday' => 'Once a week (Sunday)',
@@ -73,7 +80,7 @@ class SettingsScreen extends StatelessWidget {
           _dropdownTile(
             context,
             icon: Icons.place_outlined,
-            title: 'Region',
+            title: lang.t('Region'),
             value: (profile['region'] as String?) ?? _regions.first,
             options: _regions,
             onChanged: (v) => auth.updateProfile(
@@ -83,44 +90,77 @@ class SettingsScreen extends StatelessWidget {
         ]),
 
         const SizedBox(height: 16),
-        _section('Security', [
+        _section(lang.t('Billing'), [
+          ListTile(
+            leading: const Icon(Icons.workspace_premium_outlined),
+            title: Text(lang.t('Plans')),
+            subtitle: Text(AppConfig.paymentsEnabled
+                ? lang.t('Compare plans and pay by mobile money or card', 'Linganisha mipango na lipia kupitia simu au kadi')
+                : lang.t('Compare plans, and contact us to upgrade', 'Linganisha mipango, na wasiliana nasi kupanda daraja')),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (_) => Scaffold(
+                  appBar: AppBar(title: Text(lang.t('Plans'))),
+                  body: const PlansScreen(),
+                ),
+              ),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 16),
+        _section(lang.t('Security'), [
+          ListTile(
+            leading: const Icon(Icons.sms_outlined),
+            title: Text(lang.t('SMS to tenants')),
+            subtitle: Text(lang.t('Rent reminders, receipts and announcements', 'Vikumbusho vya kodi, risiti na matangazo')),
+            trailing: const Icon(Icons.chevron_right_rounded),
+            onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SmsSettingsScreen()),
+            ),
+          ),
           ListTile(
             leading: const Icon(Icons.lock_outline),
-            title: const Text('Change password'),
+            title: Text(lang.t('Change password')),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => _changePassword(context, auth),
+            onTap: () => _changePassword(context, auth, lang),
           ),
           ListTile(
             leading: const Icon(Icons.mail_outline),
-            title: const Text('Email address'),
+            title: Text(lang.t('Email address')),
             subtitle: Text(auth.user?.email ?? '—'),
           ),
           ListTile(
             leading: const Icon(Icons.logout),
-            title: const Text('Sign out'),
-            onTap: () => _confirmSignOut(context, auth),
+            title: Text(lang.t('Sign out')),
+            onTap: () => _confirmSignOut(context, auth, lang),
           ),
         ]),
 
         const SizedBox(height: 16),
-        _section('Your portfolio', [
-          _statTile(Icons.home_work_outlined, 'Properties', '${houses.houses.length}'),
-          _statTile(Icons.meeting_room_outlined, 'Rooms', '${houses.totalRoomsCount}'),
-          _statTile(Icons.people_outline, 'Tenants', '${tenants.tenants.length}'),
-          _statTile(Icons.receipt_long_outlined, 'Payments', '${payments.payments.length}'),
+        _section(lang.t('Your portfolio'), [
+          _statTile(Icons.home_work_outlined, lang.t('Properties'), '${houses.houses.length}'),
+          _statTile(Icons.meeting_room_outlined, lang.t('Rooms'), '${houses.totalRoomsCount}'),
+          _statTile(Icons.people_outline, lang.t('Tenants'), '${tenants.tenants.length}'),
+          _statTile(Icons.receipt_long_outlined, lang.t('Payments'), '${payments.payments.length}'),
         ]),
 
         const SizedBox(height: 16),
-        _section('Support', [
+        _section(lang.t('Support'), [
           ListTile(
             leading: const Icon(Icons.help_outline),
-            title: const Text('Help & support'),
-            subtitle: const Text('giftj964@gmail.com · +255 658 599 929'),
+            title: Text(lang.t('Help & support')),
+            // An address and a phone number, the same in either language —
+            // from AppConfig, the one place the app keeps them.
+            subtitle: Text(
+                '${AppConfig.supportEmail} · ${AppConfig.supportPhoneDisplay}'),
           ),
-          const ListTile(
-            leading: Icon(Icons.info_outline),
-            title: Text('App version'),
-            subtitle: Text('1.0.0'),
+          ListTile(
+            leading: const Icon(Icons.info_outline),
+            title: Text(lang.t('App version')),
+            subtitle: const Text('1.0.0'),
           ),
         ]),
         const SizedBox(height: 32),
@@ -128,7 +168,7 @@ class SettingsScreen extends StatelessWidget {
     );
   }
 
-  Widget _profileCard(BuildContext context, SupabaseAuthService auth) {
+  Widget _profileCard(BuildContext context, SupabaseAuthService auth, LanguageService lang) {
     final controller = TextEditingController(text: auth.displayName);
 
     return Card(
@@ -136,18 +176,13 @@ class SettingsScreen extends StatelessWidget {
         padding: const EdgeInsets.all(20),
         child: Row(
           children: [
-            CircleAvatar(
-              radius: 28,
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              child: Text(
-                auth.initials,
-                style: GoogleFonts.inter(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w600,
-                  fontSize: 16,
-                ),
-              ),
-            ),
+            // The photo, when there is one.
+            //
+            // This showed initials unconditionally and never read photo_url,
+            // so a landlord who set their picture on the web saw it
+            // everywhere except the app they actually use. Tapping it changes
+            // the picture from here too, which is what people try first.
+            _AvatarButton(auth: auth, lang: lang),
             const SizedBox(width: 16),
             Expanded(
               child: Column(
@@ -167,8 +202,8 @@ class SettingsScreen extends StatelessWidget {
             ),
             IconButton(
               icon: const Icon(Icons.edit_outlined),
-              tooltip: 'Edit name',
-              onPressed: () => _editName(context, auth, controller),
+              tooltip: lang.t('Edit name', 'Badilisha jina'),
+              onPressed: () => _editName(context, auth, controller, lang),
             ),
           ],
         ),
@@ -235,24 +270,25 @@ class SettingsScreen extends StatelessWidget {
     BuildContext context,
     SupabaseAuthService auth,
     TextEditingController controller,
+    LanguageService lang,
   ) async {
     final saved = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Your name'),
+        title: Text(lang.t('Your name', 'Jina lako')),
         content: TextField(
           controller: controller,
           autofocus: true,
-          decoration: const InputDecoration(labelText: 'Full name'),
+          decoration: InputDecoration(labelText: lang.t('Full name', 'Jina kamili')),
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(lang.t('Cancel', 'Ghairi')),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Save'),
+            child: Text(lang.t('Save', 'Hifadhi')),
           ),
         ],
       ),
@@ -263,7 +299,7 @@ class SettingsScreen extends StatelessWidget {
     }
   }
 
-  Future<void> _changePassword(BuildContext context, SupabaseAuthService auth) async {
+  Future<void> _changePassword(BuildContext context, SupabaseAuthService auth, LanguageService lang) async {
     final password = TextEditingController();
     final confirm = TextEditingController();
     // Captured before the first await — the context may be gone afterwards.
@@ -275,21 +311,21 @@ class SettingsScreen extends StatelessWidget {
         builder: (builderContext, setState) {
           String? error;
           return AlertDialog(
-            title: const Text('Change password'),
+            title: Text(lang.t('Change password')),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
                 TextField(
                   controller: password,
                   obscureText: true,
-                  decoration: const InputDecoration(labelText: 'New password'),
+                  decoration: InputDecoration(labelText: lang.t('New password', 'Nenosiri jipya')),
                 ),
                 const SizedBox(height: 12),
                 TextField(
                   controller: confirm,
                   obscureText: true,
                   decoration: InputDecoration(
-                    labelText: 'Confirm new password',
+                    labelText: lang.t('Confirm new password', 'Thibitisha nenosiri jipya'),
                     errorText: error,
                   ),
                 ),
@@ -298,21 +334,21 @@ class SettingsScreen extends StatelessWidget {
             actions: [
               TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Cancel'),
+                child: Text(lang.t('Cancel', 'Ghairi')),
               ),
               ElevatedButton(
                 onPressed: () {
                   if (password.text.length < 8) {
-                    setState(() => error = 'Use at least 8 characters.');
+                    setState(() => error = lang.t('Use at least 8 characters.', 'Tumia angalau herufi 8.'));
                     return;
                   }
                   if (password.text != confirm.text) {
-                    setState(() => error = 'The two passwords do not match.');
+                    setState(() => error = lang.t('The two passwords do not match.', 'Manenosiri haya mawili hayafanani.'));
                     return;
                   }
                   Navigator.pop(dialogContext, true);
                 },
-                child: const Text('Save'),
+                child: Text(lang.t('Save', 'Hifadhi')),
               ),
             ],
           );
@@ -324,30 +360,135 @@ class SettingsScreen extends StatelessWidget {
 
     try {
       await auth.updatePassword(password.text);
-      messenger.showSnackBar(const SnackBar(content: Text('Password changed.')));
+      messenger.showSnackBar(SnackBar(content: Text(lang.t('Password changed.', 'Nenosiri limebadilishwa.'))));
     } catch (e) {
       messenger.showSnackBar(SnackBar(content: Text(friendlyAuthMessage(e))));
     }
   }
 
-  Future<void> _confirmSignOut(BuildContext context, SupabaseAuthService auth) async {
+  Future<void> _confirmSignOut(BuildContext context, SupabaseAuthService auth, LanguageService lang) async {
     final yes = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text('You will need to sign in again to see your properties.'),
+        title: Text(lang.t('Sign out?')),
+        content: Text(lang.t('You will need to sign in again to see your properties.', 'Utahitaji kuingia tena ili kuona mali yako.')),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(lang.t('Cancel', 'Ghairi')),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Sign out'),
+            child: Text(lang.t('Sign out')),
           ),
         ],
       ),
     );
     if (yes == true) await auth.signOut();
+  }
+}
+
+/// The landlord's avatar: shows the picture when set, initials when not, and
+/// opens the picker on tap.
+class _AvatarButton extends StatefulWidget {
+  const _AvatarButton({required this.auth, required this.lang});
+  final SupabaseAuthService auth;
+  final LanguageService lang;
+
+  @override
+  State<_AvatarButton> createState() => _AvatarButtonState();
+}
+
+class _AvatarButtonState extends State<_AvatarButton> {
+  bool _busy = false;
+
+  Future<void> _change() async {
+    final uid = widget.auth.user?.id;
+    if (uid == null) return;
+    final messenger = ScaffoldMessenger.of(context);
+
+    final source = await showModalBottomSheet<ImageSource>(
+      context: context,
+      showDragHandle: true,
+      builder: (ctx) => SafeArea(
+        child: Column(mainAxisSize: MainAxisSize.min, children: [
+          if (hasCamera)
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: Text(widget.lang.t('Take a photo', 'Piga picha')),
+              onTap: () => Navigator.pop(ctx, ImageSource.camera),
+            ),
+          ListTile(
+            leading: const Icon(Icons.photo_library_outlined),
+            title: Text(widget.lang.t('Choose from gallery', 'Chagua kutoka kwa matunzio')),
+            onTap: () => Navigator.pop(ctx, ImageSource.gallery),
+          ),
+          const SizedBox(height: 8),
+        ]),
+      ),
+    );
+    if (source == null) return;
+
+    setState(() => _busy = true);
+    try {
+      final path = await ImageService.pickAndUpload(
+        kind: ImageKind.avatar,
+        ownerId: uid,
+        source: source,
+      );
+      if (path != null) {
+        await widget.auth.updateProfile({'photo_url': path});
+      }
+    } catch (e) {
+      messenger.showSnackBar(SnackBar(
+        content: Text(e.toString().replaceFirst('Exception: ', '')),
+        backgroundColor: AppColors.danger,
+      ));
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final path = widget.auth.profile?['photo_url'] as String?;
+
+    return Stack(
+      alignment: Alignment.bottomRight,
+      children: [
+        InkWell(
+          onTap: _busy ? null : _change,
+          customBorder: const CircleBorder(),
+          child: _busy
+              ? const SizedBox(
+                  width: 56, height: 56,
+                  child: Center(
+                    child: SizedBox(
+                        width: 20, height: 20,
+                        child: CircularProgressIndicator(strokeWidth: 2)),
+                  ),
+                )
+              : PhotoAvatar(
+                  kind: ImageKind.avatar,
+                  path: path,
+                  fallback: widget.auth.initials,
+                  size: 56,
+                ),
+        ),
+        IgnorePointer(
+          child: Container(
+            width: 20,
+            height: 20,
+            decoration: BoxDecoration(
+              color: AppColors.green700,
+              shape: BoxShape.circle,
+              border: Border.all(color: AppColors.white, width: 2),
+            ),
+            child: const Icon(Icons.edit,
+                size: 10, color: AppColors.white),
+          ),
+        ),
+      ],
+    );
   }
 }

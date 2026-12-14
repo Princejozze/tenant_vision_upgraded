@@ -11,6 +11,34 @@
   var page = 0;
   var PER_PAGE = 25;
 
+  /* Unpaid utility shares per tenant. They live on the bills, not on the
+     tenant, so they arrive in one fetch after the table is drawn and the
+     table is drawn again with them. Keyed to the snapshot they came from, so
+     a reload fetches them again and nothing else does. */
+  var utilityOwed = {};
+  var utilityFor = null;
+
+  /* Whether this landlord is on Free, for the menu's wording. Read once from
+     the (cached) profile; the dialog itself checks again. */
+  var freePlan = false;
+  if (window.TVAuth && TVAuth.getProfile) {
+    TVAuth.getProfile()
+      .then(function (p) { freePlan = !!p && TVActions.planStatus(p).key === 'free'; })
+      .catch(function () { /* menu keeps the neutral wording */ });
+  }
+
+  function loadUtilityOwing(data) {
+    if (utilityFor === data || !TVData.getUtilityBills) return;
+    utilityFor = data;
+    TVData.getUtilityBills()
+      .then(function (bills) {
+        if (utilityFor !== data) return;
+        utilityOwed = TVActions.utilityOwing(bills);
+        if (TVPage.data === data) render(data);
+      })
+      .catch(function () { /* the indicator is a nicety; the page stands without it */ });
+  }
+
   function stat(iconName, label, value, meta, cls) {
     return (
       '<div class="stat ' + (cls || '') + '">' +
@@ -26,7 +54,7 @@
     var rows = data.tenants.filter(function (t) {
       if (filter === 'active' && t.status !== 'active') return false;
       if (filter === 'overdue' && !t.isOverdue) return false;
-      if (filter === 'vacated' && t.status !== 'vacated') return false;
+      if (filter === 'vacated' && t.status === 'active') return false;
       return U.matches(t, query, [
         'fullName', 'phone', 'email', 'houseName', 'roomNumber', 'national_id',
       ]);
@@ -55,15 +83,12 @@
       stat('clock', 'Overdue', s.overdueCount,
         s.outstanding ? U.tzs(s.outstanding) + ' outstanding' : 'Nothing outstanding',
         s.overdueCount ? 'is-danger' : ''),
-      stat('calendar', 'Leases ending in 60 days', s.leasesEndingSoon.length,
-        s.leasesEndingSoon.length
-          ? 'Earliest ' + U.date(s.leasesEndingSoon
-              .slice()
-              .sort(function (a, b) {
-                return TVData.parseDate(a.lease_end_date) - TVData.parseDate(b.lease_end_date);
-              })[0].lease_end_date)
-          : 'None expiring soon',
-        s.leasesEndingSoon.length ? 'is-warn' : ''),
+      /* rentRunningOut arrives sorted by paid-through date, soonest first. */
+      stat('calendar', 'Rent running out in 60 days', s.rentRunningOut.length,
+        s.rentRunningOut.length
+          ? 'Earliest ' + U.date(s.rentRunningOut[0].paidThrough)
+          : 'All paid up beyond 60 days',
+        s.rentRunningOut.length ? 'is-warn' : ''),
       stat('wallet', 'Average rent', U.tzsMarkup(Math.round(avgRent)), 'Per active lease'),
     ].join('');
 
@@ -112,12 +137,25 @@
 
     renderPager(all.length, pages);
     highlightFromUrl();
+    loadUtilityOwing(data);
+  }
+
+  /** "+ 12,000 utilities" under the rent balance, when shares are unpaid. */
+  function utilityLine(t) {
+    var owed = utilityOwed[t.id];
+    if (!owed || !(owed.total > 0)) return '';
+    return (
+      '<span style="display:block;font-size:11px;color:var(--warn)" ' +
+        'title="' + U.esc(owed.count + ' unpaid utility ' +
+          (owed.count === 1 ? 'share' : 'shares')) + '">' +
+        '+ ' + U.money(owed.total) + ' utilities</span>'
+    );
   }
 
   function rowMarkup(t) {
-    var tone = t.status === 'vacated' ? 'neutral' : t.isOverdue ? 'danger' : 'ok';
+    var tone = t.status !== 'active' ? 'neutral' : t.isOverdue ? 'danger' : 'ok';
     return (
-      '<tr data-row="' + t.id + '">' +
+      '<tr data-row="' + U.esc(t.id) + '">' +
         '<td><span class="person"><span class="pa">' + U.esc(t.initials || '?') + '</span>' +
           '<span class="pn"><b>' + U.esc(t.fullName) + '</b>' +
           '<span>Since ' + U.date(t.start_date) + '</span></span></span></td>' +
@@ -125,11 +163,18 @@
         '<td class="num">' + U.esc(U.phone(t.phone)) + '</td>' +
         '<td class="num">' + U.money(t.monthly_rent) + '</td>' +
         '<td class="num"' + (t.balanceDue > 0 ? ' style="color:var(--danger)"' : '') + '>' +
-          U.money(t.balanceDue) + '</td>' +
-        '<td>' + (t.status === 'vacated' ? '&mdash;' : U.date(t.nextDueDate)) + '</td>' +
+          U.money(t.balanceDue) + utilityLine(t) + '</td>' +
+        /* Paid through, with the months that bought it. What the tenant has
+           paid, divided by the rent, is the only thing that moves this date —
+           so the two belong in the same cell. */
+        '<td>' + (t.status !== 'active'
+          ? '&mdash;'
+          : U.date(t.paidThrough) +
+            '<span class="s">' + t.monthsPaid +
+            (t.monthsPaid === 1 ? ' month paid' : ' months paid') + '</span>') + '</td>' +
         '<td><span class="pill ' + tone + '">' + U.esc(t.badge) + '</span></td>' +
         '<td class="row-actions">' +
-          '<button type="button" data-menu="' + t.id + '" ' +
+          '<button type="button" data-menu="' + U.esc(t.id) + '" ' +
             'aria-label="Manage ' + U.esc(t.fullName) + '">' + U.icon('more') + '</button>' +
         '</td>' +
       '</tr>'
@@ -137,8 +182,13 @@
   }
 
   function openMenu(btn, tenant, data) {
+    if (!tenant) return;
     var items = [
-      { label: 'Record payment', icon: 'receipt', onClick: function () {
+      /* Offered for a tenant who has moved out too: record_payment accepts
+         them, and arrears are still collected after someone leaves. The
+         dialog keeps this exact tenant selected. */
+      { label: tenant.status === 'active' ? 'Record payment' : 'Record a payment (moved out)',
+        icon: 'receipt', onClick: function () {
           TVActions.recordPayment(data, { tenantId: tenant.id }).then(reloadIf);
         } },
       { label: 'Payment history', icon: 'clock', onClick: function () {
@@ -155,6 +205,15 @@
       } });
     }
 
+    /* Not gated on being overdue: a gate code or a burst pipe is worth
+       sending to a tenant who is perfectly up to date. Writing your own SMS
+       is Basic and above, so on Free there is no message box behind this —
+       messageTenant() shows what the plan includes and the way up. */
+    items.push({ label: freePlan ? 'Own messages (Basic and above)' : 'Send a message',
+      icon: 'chat', onClick: function () {
+        TVActions.messageTenant(tenant);
+      } });
+
     items.push('divider');
     items.push({ label: 'Edit tenant', icon: 'edit', onClick: function () {
       TVActions.editTenant(tenant).then(reloadIf);
@@ -169,31 +228,60 @@
     U.menu(btn, items);
   }
 
+  /** Completed payments of one kind — a voided receipt counts for nothing. */
+  function paidOfType(tenant, type) {
+    return (tenant.payments || []).reduce(function (sum, p) {
+      return p.status === 'completed' && (p.payment_type || 'rent') === type
+        ? sum + Number(p.amount || 0)
+        : sum;
+    }, 0);
+  }
+
   /** Full ledger for one tenant: what was expected, what arrived, what is left. */
   function showHistory(tenant) {
     var payments = (tenant.payments || []).slice().sort(function (a, b) {
       return TVData.parseDate(b.payment_date) - TVData.parseDate(a.payment_date);
     });
+    var rentPaid = TVActions.rentPaidBy(tenant);
+    var deposit = paidOfType(tenant, 'deposit');
+    var other = paidOfType(tenant, 'utility') + paidOfType(tenant, 'penalty') +
+      paidOfType(tenant, 'other');
+    var owed = utilityOwed[tenant.id];
 
     var body =
       '<dl class="dl" style="margin-bottom:var(--s5)">' +
         row('Room', tenant.houseName + ' · ' + tenant.roomNumber) +
         row('Monthly rent', U.tzs(tenant.monthly_rent)) +
         row('Tenancy started', U.date(tenant.start_date)) +
-        row('Billed to date', U.tzs(tenant.expectedRent)) +
-        row('Received', U.tzs(tenant.totalPaid)) +
-        row('Balance due', U.tzs(tenant.balanceDue)) +
+        (tenant.status !== 'active' && tenant.lease_end_date
+          ? row('Moved out', U.date(tenant.lease_end_date)) : '') +
+        row('Rent billed to date', U.tzs(tenant.expectedRent)) +
+        row('Rent received', U.tzs(rentPaid)) +
+        (Number(tenant.settledCredit) > 0
+          ? row('Rent settled at move-in', U.tzs(tenant.settledCredit)) : '') +
+        row('Rent balance due', U.tzs(tenant.balanceDue)) +
+        (deposit ? row('Deposit received', U.tzs(deposit)) : '') +
+        (other ? row('Utilities, penalties and other', U.tzs(other)) : '') +
+        (owed && owed.total > 0
+          ? row('Unpaid utility shares', U.tzs(owed.total) + ' (' + owed.count +
+              (owed.count === 1 ? ' bill)' : ' bills)'))
+          : '') +
       '</dl>' +
       (payments.length
         ? '<div class="table-wrap compact"><table class="tv" style="min-width:0">' +
-            '<thead><tr><th>Receipt</th><th>Date</th><th>Method</th><th>Amount</th></tr></thead>' +
+            '<thead><tr><th>Receipt</th><th>Date</th><th>For</th><th>Method</th>' +
+            '<th>Amount</th></tr></thead>' +
             '<tbody>' +
             payments.map(function (p) {
+              var isVoid = p.status === 'cancelled';
               return (
                 '<tr><td class="id">' + U.esc(p.receipt_number || '—') + '</td>' +
                 '<td>' + U.date(p.payment_date) + '</td>' +
+                '<td>' + U.esc(U.label(p.payment_type || 'rent')) +
+                  (isVoid ? ' ' + U.pill('cancelled', 'Void') : '') + '</td>' +
                 '<td>' + U.esc(U.label(p.payment_method)) + '</td>' +
-                '<td class="num">' + U.money(p.amount) + '</td></tr>'
+                '<td class="num"' + (isVoid ? ' style="text-decoration:line-through;color:var(--text-3)"' : '') +
+                  '>' + U.money(p.amount) + '</td></tr>'
               );
             }).join('') +
             '</tbody></table></div>'
@@ -228,7 +316,9 @@
   /** Arriving from another page with ?tenant=… — scroll to and flash that row. */
   function highlightFromUrl() {
     var id = new URLSearchParams(location.search).get('tenant');
-    if (!id) return;
+    /* It comes from the address bar, so it is matched, never spliced into a
+       selector. */
+    if (!id || !/^[0-9a-f-]{36}$/i.test(id)) return;
     var tr = rowsEl.querySelector('[data-row="' + id + '"]');
     if (!tr) return;
     tr.scrollIntoView({ block: 'center', behavior: 'smooth' });
@@ -257,23 +347,29 @@
       ['Property', t.houseName],
       ['Room', t.roomNumber],
       ['Monthly rent (TZS)', t.monthly_rent],
-      ['Rent due day', t.rent_due_day],
       ['Tenancy start', TVData.toDateInput(t.start_date)],
-      ['Lease ends', TVData.toDateInput(t.lease_end_date)],
+      ['Rent due day', t.rentDueDay + ' of every month'],
       ['Status', U.label(t.status)],
-      ['Billed to date (TZS)', t.expectedRent],
-      ['Total paid (TZS)', t.totalPaid],
-      ['Balance due (TZS)', t.balanceDue],
+      ['Rent billed to date (TZS)', t.expectedRent],
+      ['Rent paid (TZS)', TVActions.rentPaidBy(t)],
+      ['Deposit paid (TZS)', paidOfType(t, 'deposit')],
+      ['Months paid', t.monthsPaid],
+      ['Rent balance due (TZS)', t.balanceDue],
+      ['Unpaid utility shares (TZS)', (utilityOwed[t.id] && utilityOwed[t.id].total) || 0],
+      ['Rent paid through', TVData.toDateInput(t.paidThrough)],
       ['Next due', TVData.toDateInput(t.nextDueDate)],
-      [], ['Receipt', 'Date', 'Method', 'Amount (TZS)'],
+      ['Moved out', t.status === 'active' ? '' : TVData.toDateInput(t.lease_end_date)],
+      [], ['Receipt', 'Date', 'For', 'Method', 'Amount (TZS)', 'Status'],
     ];
 
     (t.payments || []).forEach(function (p) {
       rows.push([
         p.receipt_number || '',
         TVData.toDateInput(p.payment_date),
+        U.label(p.payment_type || 'rent'),
         U.label(p.payment_method),
         p.amount,
+        p.status === 'cancelled' ? 'Void' : U.label(p.status || 'completed'),
       ]);
     });
 

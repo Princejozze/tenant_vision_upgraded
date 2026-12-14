@@ -5,11 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Properties · Tenant Vision</title>
 <meta name="description" content="Every house you manage, with occupancy and monthly rent value.">
-<link rel="icon" href="assets/logo_icon.png">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/tv.css?v=20260914d">
+<link rel="stylesheet" href="assets/tv.css?v=20261114a">
 <script>
   /* Hide protected content until the session check resolves. The timeout stops
      a JS failure leaving the page permanently blank. */
@@ -17,17 +18,17 @@
   setTimeout(function () { document.documentElement.classList.remove('tv-gate'); }, 5000);
 </script>
 <noscript><style>html.tv-gate body{visibility:visible}</style></noscript>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" defer></script>
-<script src="assets/tv-config.js?v=20260914d" defer></script>
-<script src="assets/tv-supabase.js?v=20260914d" defer></script>
-<script src="assets/tv-alerts.js?v=20260914d" defer></script>
-<script src="assets/tv-ui.js?v=20260914d" defer></script>
-<script src="assets/tv-auth.js?v=20260914d" defer></script>
-<script src="assets/tv-data.js?v=20260914d" defer></script>
-<script src="assets/tv-actions.js?v=20260914d" defer></script>
-<script src="assets/tv-page.js?v=20260914d" defer></script>
-<script src="assets/tv-shell.js?v=20260914d" defer></script>
-<script src="assets/pages/properties.js?v=20260914d" defer></script>
+<script src="assets/vendor/supabase-js-2.116.0.js" defer></script>
+<script src="assets/tv-config.js?v=20261114a" defer></script>
+<script src="assets/tv-supabase.js?v=20261114a" defer></script>
+<script src="assets/tv-alerts.js?v=20261114a" defer></script>
+<script src="assets/tv-ui.js?v=20261114a" defer></script>
+<script src="assets/tv-auth.js?v=20261114a" defer></script>
+<script src="assets/tv-data.js?v=20261114a" defer></script>
+<script src="assets/tv-actions.js?v=20261114a" defer></script>
+<script src="assets/tv-page.js?v=20261114a" defer></script>
+<script src="assets/tv-shell.js?v=20261114a" defer></script>
+<script src="assets/pages/properties.js?v=20261114a" defer></script>
 </head>
 <body data-page="properties" data-title="Properties" data-section="Property">
 <a class="skip" href="#main">Skip to content</a>
@@ -61,13 +62,23 @@
           <h2>All properties</h2>
           <div class="right">
             <span class="hint" id="countHint"></span>
+            <div class="view-switch" role="group" aria-label="View mode">
+              <button class="view-switch-btn is-active" type="button" id="viewRowsBtn" data-view="rows" title="Row view">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/></svg>
+                Rows
+              </button>
+              <button class="view-switch-btn" type="button" id="viewCardsBtn" data-view="cards" title="Big cards view">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/></svg>
+                Cards
+              </button>
+            </div>
             <button class="btn btn-secondary btn-sm" type="button" id="filterBtn">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v6l-4 2v-8z"/></svg>
               <span id="filterLabel">Filter</span>
             </button>
           </div>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap" id="tableWrap">
           <table class="tv">
             <caption class="sr">All managed properties with occupancy and rent value</caption>
             <thead>
@@ -85,6 +96,23 @@
             <tbody id="rows"></tbody>
           </table>
         </div>
+        <div class="cards-wrap" id="cardsWrap" hidden>
+          <div class="tv-cards-grid" id="cardsGrid"></div>
+        </div>
+      </section>
+
+      <!-- Archived properties: out of every list and the plan count, with all
+           their records kept. Hidden until there is one. -->
+      <section class="card" id="archivedCard" hidden style="margin-top:var(--s6)">
+        <div class="card-head">
+          <h2>Archived</h2>
+          <div class="right">
+            <span class="hint" id="archivedHint"></span>
+            <button class="btn btn-secondary btn-sm" type="button" id="archivedToggle"
+                    aria-expanded="false" aria-controls="archivedList">Show</button>
+          </div>
+        </div>
+        <div class="list" id="archivedList" hidden></div>
       </section>
 
     </div>

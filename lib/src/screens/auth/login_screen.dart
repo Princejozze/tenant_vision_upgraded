@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/language_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
 
@@ -76,13 +77,13 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return AuthScaffold(
-      title: 'Sign in',
-      subtitle: 'Welcome back. Sign in to your landlord account.',
+      title: tr('Sign in'),
+      subtitle: tr('Welcome back. Sign in to your landlord account.'),
       footer: Row(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Text(
-            "Don't have an account? ",
+            tr("Don't have an account? "),
             style: GoogleFonts.inter(fontSize: 13, color: const Color(0xFF64748B)),
           ),
           GestureDetector(
@@ -90,7 +91,7 @@ class _LoginScreenState extends State<LoginScreen> {
               MaterialPageRoute(builder: (_) => const RegisterScreen()),
             ),
             child: Text(
-              'Create one free',
+              tr('Create one free'),
               style: GoogleFonts.inter(
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
@@ -102,11 +103,11 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
       children: [
         if (_formError != null)
-          InlineError(label: 'Sign-in Error', message: _formError!),
+          InlineError(label: tr('Sign-in Error'), message: _formError!),
 
         AuthField(
           controller: _email,
-          label: 'Email address',
+          label: tr('Email address'),
           hint: 'you@example.co.tz',
           icon: Icons.mail_outline,
           keyboardType: TextInputType.emailAddress,
@@ -116,8 +117,8 @@ class _LoginScreenState extends State<LoginScreen> {
 
         AuthField(
           controller: _password,
-          label: 'Password',
-          hint: 'Your password',
+          label: tr('Password'),
+          hint: tr('Your password'),
           icon: Icons.lock_outline,
           obscure: _obscure,
           autofillHints: const [AutofillHints.password],
@@ -137,7 +138,7 @@ class _LoginScreenState extends State<LoginScreen> {
               MaterialPageRoute(builder: (_) => const ForgotPasswordScreen()),
             ),
             child: Text(
-              'Forgot password?',
+              tr('Forgot password?'),
               style: GoogleFonts.inter(fontSize: 13, fontWeight: FontWeight.w500),
             ),
           ),
@@ -153,7 +154,7 @@ class _LoginScreenState extends State<LoginScreen> {
                     width: 18, height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
-                : const Text('Sign in'),
+                : Text(tr('Sign in')),
           ),
         ),
 
@@ -164,7 +165,7 @@ class _LoginScreenState extends State<LoginScreen> {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
               child: Text(
-                'or',
+                tr('or'),
                 style: GoogleFonts.inter(fontSize: 12.5, color: const Color(0xFF94A3B8)),
               ),
             ),
@@ -178,7 +179,7 @@ class _LoginScreenState extends State<LoginScreen> {
           child: OutlinedButton.icon(
             onPressed: _busy ? null : _google,
             icon: const Icon(Icons.g_mobiledata, size: 24),
-            label: const Text('Continue with Google'),
+            label: Text(tr('Continue with Google')),
           ),
         ),
       ],

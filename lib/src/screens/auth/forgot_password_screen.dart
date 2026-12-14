@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/language_service.dart';
 import 'package:provider/provider.dart';
 
 import '../../services/supabase_auth_service.dart';
@@ -56,7 +57,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   Widget build(BuildContext context) {
     if (_sent) {
       return AuthScaffold(
-        title: 'Check your inbox',
+        title: tr('Check your inbox'),
         // Deliberately the same message whether or not an account exists —
         // confirming which addresses are registered would leak them.
         subtitle:
@@ -67,7 +68,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             height: 48,
             child: ElevatedButton(
               onPressed: () => Navigator.of(context).pop(),
-              child: const Text('Back to sign in'),
+              child: Text(tr('Back to sign in')),
             ),
           ),
         ],
@@ -75,18 +76,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     }
 
     return AuthScaffold(
-      title: 'Reset your password',
-      subtitle: "Enter the email you signed up with and we'll send a reset link.",
+      title: tr('Reset your password'),
+      subtitle: tr("Enter the email you signed up with and we'll send a reset link."),
       footer: TextButton(
         onPressed: () => Navigator.of(context).pop(),
-        child: const Text('Back to sign in'),
+        child: Text(tr('Back to sign in')),
       ),
       children: [
         if (_formError != null)
-          InlineError(label: 'Reset Error', message: _formError!),
+          InlineError(label: tr('Reset Error'), message: _formError!),
         AuthField(
           controller: _email,
-          label: 'Email address',
+          label: tr('Email address'),
           hint: 'you@example.co.tz',
           icon: Icons.mail_outline,
           keyboardType: TextInputType.emailAddress,
@@ -103,7 +104,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                     width: 18, height: 18,
                     child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                   )
-                : const Text('Send reset link'),
+                : Text(tr('Send reset link')),
           ),
         ),
       ],

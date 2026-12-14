@@ -6,11 +6,15 @@
 <title>Something went wrong · Tenant Vision</title>
 <meta name="description" content="Tenant Vision ran into a problem.">
 <meta name="robots" content="noindex">
-<link rel="icon" href="assets/logo_icon.png">
+<!-- Every URL on this page is RELATIVE (no leading "/"). Served as the site's
+     404 at a nested address, the build injects <base href="/"> so they all
+     resolve from the site root; served as error.html they resolve as-is. -->
+<link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/tv.css?v=20260914d">
+<link rel="stylesheet" href="assets/tv.css?v=20261114a">
 <style>
   /* Layout only. Every colour and size comes from the tv.css tokens, so this
      page cannot drift away from the rest of the app. */
@@ -52,12 +56,6 @@
   }
   .err-fix b{display:block;font-size:12.5px;font-weight:600;margin-bottom:6px;color:var(--text)}
   .err-fix p{font-size:13px;line-height:1.6;color:var(--text-2)}
-  .err-fix ol{margin:8px 0 0;padding-left:18px;font-size:13px;line-height:1.75;color:var(--text-2)}
-  .err-fix code{
-    font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:11.5px;
-    background:var(--white);border:1px solid var(--border);
-    border-radius:4px;padding:1px 5px;word-break:break-word;
-  }
   .err-row{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s6)}
   .err-row .btn{flex:1 1 auto;min-width:150px}
   .err-detail{margin-top:var(--s6);padding-top:var(--s5);border-top:1px solid var(--border)}
@@ -83,7 +81,7 @@
 <div class="err-page">
   <main class="err-card" role="main">
     <a class="err-brand" href="index.html" aria-label="Tenant Vision home">
-      <img src="assets/logo_wordmark.png" alt="Tenant Vision">
+      <img src="assets/img/logo_wordmark-64.png" alt="Tenant Vision" width="115" height="26">
     </a>
 
     <div class="err-mark" id="mark"></div>
@@ -142,35 +140,53 @@ document.addEventListener("DOMContentLoaded", function () {
   var raw = [p.error_description, p.error_code, p.error, p.msg, p.message, p.code]
     .filter(Boolean).join(" ");
 
-  /* The server answers an unknown URL by serving THIS page with a 404 status,
+  /* The host answers an unknown URL by serving THIS page with a 404 status,
      keeping the address the visitor typed — so there are no query params to
-     read. The address itself is the signal: if we are rendering somewhere that
-     is not error.html, the page they asked for does not exist. */
-  var here = window.location.pathname.split("/").pop();
-  var servedAsNotFound = here !== "error.html" && here !== "";
+     read. The address itself is the signal: if we are rendering anywhere other
+     than error.html (or /error, the same page under a clean URL), the page
+     they asked for does not exist. */
+  var path = window.location.pathname;
+  var here = path.split("/").pop();
+  var servedAsNotFound = path !== "/" && !/(^|\/)error(\.html)?$/.test(path);
   if (servedAsNotFound) {
     if (!raw) raw = "404";
     if (!p.from) p.from = here;
   }
 
+  /* Signed in on this browser? Decided from the stored session alone — this
+     page loads no database client, so it still works when the reason we are
+     here is that the server cannot be reached. */
+  function signedIn() {
+    var stored = null;
+    try { stored = window.localStorage.getItem("tv.auth"); } catch (e) {}
+    if (!stored) {
+      try { stored = window.sessionStorage.getItem("tv.auth"); } catch (e) {}
+    }
+    if (!stored) return false;
+    try {
+      var s = JSON.parse(stored);
+      return !!(s && (s.refresh_token || s.access_token));
+    } catch (e) {
+      return false;
+    }
+  }
+  var authed = signedIn();
+
+  var HOME = { label: "Home", href: "index.html" };
+  var CONTACT = { label: "Contact us", href: "index.html#contact" };
+
   // Most specific first — the first match wins.
   var CASES = [
     {
-      match: /provider is not enabled|unsupported provider|validation_failed/i,
+      match: /provider is not enabled|unsupported provider|provider_disabled/i,
       icon: "plug", tone: "is-warn", kicker: "Sign-in unavailable",
-      title: "Google sign-in isn't switched on yet",
-      lede: "Your account is fine — the Google provider just has not been " +
-            "enabled on this project, so that button has nowhere to send you.",
+      title: "Google sign-in isn't available yet",
+      lede: "Your account is fine. Signing in with Google isn't switched on at the " +
+            "moment — use your email address and password instead.",
       fix: {
-        title: "Use your email and password instead",
-        body: "Every account works with email and password today. Turning the " +
-              "Google button on needs a Google Cloud OAuth client:",
-        steps: [
-          "Create an OAuth web client at <code>console.cloud.google.com</code>",
-          "Set its redirect URI to <code>&lt;project&gt;.supabase.co/auth/v1/callback</code>",
-          "Put the client ID and secret in <code>.env</code>, then run " +
-            "<code>node tools/configure_auth.mjs</code>"
-        ]
+        title: "Signed up with Google and have no password?",
+        body: "Open “Forgot password” on the sign-in page and enter the email " +
+              "address of your Google account. We will send you a link to set one."
       },
       actions: [
         { label: "Sign in with email", href: "login.html", primary: true },
@@ -184,11 +200,11 @@ document.addEventListener("DOMContentLoaded", function () {
       lede: "You closed the sign-in window before it finished, so nothing changed.",
       actions: [
         { label: "Try again", href: "login.html", primary: true },
-        { label: "Back to home", href: "index.html" }
+        HOME
       ]
     },
     {
-      match: /otp_expired|token.*expired|expired.*(link|token)|invalid.*(link|token)/i,
+      match: /otp_expired|flow_state_(expired|not_found)|bad_code_verifier|token.*expired|expired.*(link|token)|invalid.*(link|token)/i,
       icon: "clock", tone: "is-warn", kicker: "Link expired",
       title: "That link has expired",
       lede: "Reset and confirmation links last one hour and work only once.",
@@ -202,15 +218,15 @@ document.addEventListener("DOMContentLoaded", function () {
       ]
     },
     {
-      match: /(^|\D)404(\D|$)|not[_ ]?found|no such page/i,
+      match: /(^|\D)404(\D|$)|(^|\s)not[_ ]found|no such page/i,
       icon: "search", tone: "is-info", kicker: "404",
       title: "We can't find that page",
       lede: "The address may be mistyped, or the page may have moved since you " +
             "last saw it.",
-      actions: [
-        { label: "Go to dashboard", href: "dashboard.html", primary: true },
-        { label: "Back to home", href: "index.html" }
-      ]
+      actions: authed
+        ? [{ label: "Go to dashboard", href: "dashboard.html", primary: true }, HOME]
+        : [{ label: "Home", href: "index.html", primary: true },
+           { label: "Sign in", href: "login.html" }]
     },
     {
       match: /(^|\D)40[13](\D|$)|permission denied|row-level security|not authori[sz]ed/i,
@@ -220,7 +236,7 @@ document.addEventListener("DOMContentLoaded", function () {
             "yours, sign in with the account that owns it.",
       actions: [
         { label: "Sign in", href: "login.html", primary: true },
-        { label: "Back to home", href: "index.html" }
+        HOME
       ]
     },
     {
@@ -230,7 +246,7 @@ document.addEventListener("DOMContentLoaded", function () {
       lede: "This one is on our side. Nothing you did caused it, and nothing was saved.",
       actions: [
         { label: "Try again", href: null, primary: true, retry: true },
-        { label: "Contact support", href: "support.html" }
+        CONTACT
       ]
     },
     {
@@ -241,7 +257,20 @@ document.addEventListener("DOMContentLoaded", function () {
             "your properties and payments.",
       actions: [
         { label: "Try again", href: null, primary: true, retry: true },
-        { label: "Back to home", href: "index.html" }
+        HOME
+      ]
+    },
+    {
+      /* A request the auth server refused as malformed — typically a sign-in
+         or email link that was cut short or edited. */
+      match: /validation_failed|bad_json|bad_oauth|invalid request/i,
+      icon: "alert", tone: "is-warn", kicker: "Incomplete request",
+      title: "That didn't go through",
+      lede: "Part of the request was missing or incomplete — often a link that " +
+            "was cut short when it was copied. Start again from the sign-in page.",
+      actions: [
+        { label: "Go to sign in", href: "login.html", primary: true },
+        HOME
       ]
     }
   ];
@@ -250,11 +279,11 @@ document.addEventListener("DOMContentLoaded", function () {
     icon: "alert", tone: "", kicker: "Error",
     title: "Something went wrong",
     lede: "We hit a problem we did not expect. Trying again often clears it; if it " +
-          "keeps happening, send us the detail below.",
+          "keeps happening, contact us and include the detail below.",
     actions: [
       { label: "Try again", href: null, primary: true, retry: true },
-      { label: "Back to home", href: "index.html" },
-      { label: "Contact support", href: "support.html" }
+      HOME,
+      CONTACT
     ]
   };
 
@@ -278,10 +307,7 @@ document.addEventListener("DOMContentLoaded", function () {
     var fix = document.getElementById("fix");
     fix.innerHTML =
       "<b>" + esc(chosen.fix.title) + "</b>" +
-      "<p>" + esc(chosen.fix.body) + "</p>" +
-      (chosen.fix.steps
-        ? "<ol>" + chosen.fix.steps.map(function (s) { return "<li>" + s + "</li>"; }).join("") + "</ol>"
-        : "");
+      "<p>" + esc(chosen.fix.body) + "</p>";
     fix.hidden = false;
   }
 
@@ -295,8 +321,9 @@ document.addEventListener("DOMContentLoaded", function () {
   var retry = document.querySelector("[data-retry]");
   if (retry) {
     retry.addEventListener("click", function () {
-      // Prefer the page they were actually trying to reach.
-      if (p.from && /^[\w.-]+\.html$/.test(p.from)) {
+      // Prefer the page they were actually trying to reach — a bare page name
+      // of this site, with or without ".html" (the host serves clean URLs).
+      if (p.from && /^[A-Za-z0-9_-]+(\.html)?$/.test(p.from)) {
         window.location.href = p.from;
       } else if (window.history.length > 1) {
         window.history.back();

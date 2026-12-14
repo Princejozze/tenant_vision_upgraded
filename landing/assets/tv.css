@@ -34,7 +34,7 @@
   /* text */
   --text:#0E1F1D;
   --text-2:#47605C;
-  --text-3:#7C918D;
+  --text-3:#5F7470;    /* 4.98:1 on white, 4.57:1 on --surface-2 (WCAG AA) */
 
   /* 10 — semantic status */
   --ok:#067647;        --ok-bg:#DCFAE6;      --ok-br:#A9EFC5;
@@ -48,11 +48,11 @@
   --s6:24px; --s8:32px; --s10:40px; --s12:48px;
 
   /* radii */
-  --r-sm:6px; --r:8px; --r-md:10px; --r-lg:12px; --r-xl:16px; --r-pill:9999px;
+  --r-sm:8px; --r:10px; --r-md:12px; --r-lg:16px; --r-xl:24px; --r-pill:9999px;
 
   /* elevation — faint, borders do the separating */
-  --shadow-sm:0 1px 2px rgba(16,24,40,.05);
-  --shadow:0 1px 3px rgba(16,24,40,.08), 0 1px 2px rgba(16,24,40,.04);
+  --shadow-sm:0 1px 3px rgba(16,24,40,.06);
+  --shadow:0 4px 12px -4px rgba(16,24,40,.08), 0 2px 4px rgba(16,24,40,.04);
   --shadow-lg:0 12px 32px rgba(6,42,42,.14);
 
   /* layout */
@@ -79,6 +79,10 @@ body{
   -webkit-font-smoothing:antialiased;
   font-feature-settings:'cv11','ss01';
 }
+::-webkit-scrollbar{width:8px;height:8px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--border-strong);border-radius:var(--r-pill)}
+::-webkit-scrollbar-thumb:hover{background:var(--text-3)}
 h1,h2,h3,h4{margin:0;font-weight:600;letter-spacing:-.015em;color:var(--text);line-height:1.25}
 h1{font-size:26px;letter-spacing:-.025em}
 h2{font-size:17px}
@@ -161,7 +165,8 @@ input,select{font:inherit}
 .topbar{
   height:var(--topbar-h);flex:none;
   position:sticky;top:0;z-index:50;
-  background:var(--white);border-bottom:1px solid var(--border);
+  background:rgba(255, 255, 255, 0.85);border-bottom:1px solid var(--border);
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);
   display:flex;align-items:center;gap:var(--s3);
   padding:0 var(--s6);
 }
@@ -230,10 +235,11 @@ img.avatar{object-fit:cover;background:var(--surface-2)}
   height:38px;padding:0 16px;border-radius:var(--r);
   font-size:13.5px;font-weight:600;white-space:nowrap;
   border:1px solid transparent;
-  transition:background-color .16s ease,border-color .16s ease,color .16s ease;
+  transition:background-color .16s ease,border-color .16s ease,color .16s ease,transform .16s ease;
 }
+.btn:hover{transform:translateY(-1px)}
 .btn svg{width:16px;height:16px;stroke-width:2;flex:none}
-.btn-primary{background:var(--green-700);color:#fff;border-color:var(--green-700)}
+.btn-primary{background:var(--green-700);color:#fff;border-color:var(--green-700);box-shadow:inset 0 1px 0 rgba(255,255,255,0.15)}
 .btn-primary:hover{background:var(--green-800);border-color:var(--green-800)}
 .btn-secondary{background:var(--white);color:var(--text);border-color:var(--border-strong)}
 .btn-secondary:hover{background:var(--surface-2);border-color:var(--text-3)}
@@ -243,6 +249,22 @@ img.avatar{object-fit:cover;background:var(--surface-2)}
 .btn-danger:hover{background:var(--danger-bg)}
 .btn-sm{height:32px;padding:0 12px;font-size:12.5px}
 .btn-block{width:100%}
+
+/* disabled — e.g. the utilities editor's Save while a split does not balance,
+   or Previous / Next at the end of a list. Beats every hover above (higher
+   specificity): no lift, no colour change, no shadow. A button that is only
+   disabled because TVUI.busy() is running its task carries aria-busy="true"
+   and keeps full strength — it is working, not off. An <a class="btn"> cannot
+   be disabled natively, so aria-disabled="true" also stops its clicks. */
+.btn:disabled,.btn[disabled],.btn[aria-disabled="true"]{cursor:not-allowed;transform:none;box-shadow:none}
+.btn:disabled:not([aria-busy="true"]),.btn[disabled]:not([aria-busy="true"]),.btn[aria-disabled="true"]{opacity:.5}
+.btn:disabled:hover,.btn[disabled]:hover,.btn[aria-disabled="true"]:hover,
+.btn:disabled:active,.btn[disabled]:active,.btn[aria-disabled="true"]:active{transform:none}
+.btn-primary:disabled:hover,.btn-primary[aria-disabled="true"]:hover{background:var(--green-700);border-color:var(--green-700)}
+.btn-secondary:disabled:hover,.btn-secondary[aria-disabled="true"]:hover{background:var(--white);border-color:var(--border-strong)}
+.btn-ghost:disabled:hover,.btn-ghost[aria-disabled="true"]:hover{background:transparent;color:var(--text-2)}
+.btn-danger:disabled:hover,.btn-danger[aria-disabled="true"]:hover{background:var(--white)}
+a.btn[aria-disabled="true"]{pointer-events:none}
 
 /* filter / sort control row */
 .toolbar{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s4);flex-wrap:wrap}
@@ -271,7 +293,9 @@ img.avatar{object-fit:cover;background:var(--surface-2)}
 .stat{
   background:var(--surface);border:1px solid var(--border);border-radius:var(--r-lg);
   padding:var(--s5);box-shadow:var(--shadow-sm);position:relative;min-width:0;
+  transition:transform 0.2s cubic-bezier(0.2,0.8,0.2,1),box-shadow 0.2s ease;
 }
+.stat:hover{transform:translateY(-2px);box-shadow:var(--shadow)}
 .stat .head{display:flex;align-items:center;gap:var(--s2);margin-bottom:var(--s3)}
 .stat .ico{
   width:30px;height:30px;border-radius:var(--r);flex:none;display:grid;place-items:center;
@@ -301,7 +325,7 @@ table.tv{width:100%;border-collapse:collapse;font-size:13px;min-width:720px}
 .table-wrap.compact table.tv thead th{padding:9px var(--s4)}
 .table-wrap.compact table.tv tbody td{padding:11px var(--s4)}
 table.tv thead th{
-  text-align:left;font-size:10.5px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;
+  text-align:left;font-size:11px;font-weight:600;letter-spacing:.05em;text-transform:uppercase;
   color:var(--text-3);background:var(--green-50);
   padding:10px var(--s5);border-bottom:1px solid var(--border);white-space:nowrap;
 }
@@ -411,9 +435,9 @@ table.tv td.id{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:12px
   display:flex;align-items:center;gap:var(--s3);
   padding:var(--s4);background:var(--surface);
   border:1px solid var(--border);border-radius:var(--r-md);
-  transition:border-color .16s ease,background-color .16s ease;
+  transition:border-color .16s ease,background-color .16s ease,transform 0.2s cubic-bezier(0.2,0.8,0.2,1),box-shadow 0.2s ease;
 }
-.tile:hover{border-color:var(--green-500);background:var(--green-50)}
+.tile:hover{border-color:var(--green-500);background:var(--green-50);transform:translateY(-2px);box-shadow:var(--shadow)}
 .tile .ti{
   width:32px;height:32px;border-radius:var(--r);flex:none;display:grid;place-items:center;
   background:var(--green-50);color:var(--green-700);
@@ -775,30 +799,656 @@ html.tv-gate body{visibility:hidden}
 }
 
 /* ---------- 22. RECEIPT + PRINT ---------- */
-.receipt{border:1px dashed var(--border-strong);border-radius:var(--r-lg);padding:var(--s5)}
-.receipt-head{text-align:center;padding-bottom:var(--s4);border-bottom:1px dashed var(--border-strong);margin-bottom:var(--s4)}
-.receipt-head img{height:22px;width:auto;margin:0 auto var(--s3)}
-.receipt-head b{display:block;font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3)}
-.receipt-head .no{
-  display:block;margin-top:6px;font-family:'IBM Plex Mono',ui-monospace,monospace;
-  font-size:15px;font-weight:600;color:var(--text);
+/* ---------- RECEIPT ----------
+   A thermal slip: torn edges, a monospace ledger with dot leaders, a double
+   rule above the total, and a real Code 128 of the receipt number.
+
+   The torn edge is a CSS mask, not a border-image or a row of triangles — two
+   45-degree gradients cut a notch out of every tile along the top and bottom
+   and a third fills the body between them. It stays sharp at any width, costs
+   no markup, and the drop-shadow follows the serrated silhouette rather than a
+   rectangle. The shadow sits on the wrapper because a mask clips a shadow drawn
+   on the element it masks. */
+.receipt-paper{
+  max-width:400px;margin:0 auto;
+  filter:drop-shadow(0 1px 1px rgba(16,24,40,.06)) drop-shadow(0 10px 18px rgba(16,24,40,.13));
 }
-.receipt-total{
-  display:flex;align-items:baseline;justify-content:space-between;
-  margin-top:var(--s4);padding-top:var(--s4);border-top:1px dashed var(--border-strong);
+
+.receipt{
+  --tooth-w:14px;
+  --tooth-h:12px;
+  background:var(--white);
+  color:var(--text);
+  padding:30px 26px 24px;
+  font-family:'IBM Plex Mono',ui-monospace,SFMono-Regular,Menlo,monospace;
+  font-size:12px;
+  line-height:1.55;
+
+  -webkit-mask-image:
+    linear-gradient(135deg, transparent 50%, #000 0),
+    linear-gradient(-135deg, transparent 50%, #000 0),
+    linear-gradient(#000, #000),
+    linear-gradient(135deg, #000 50%, transparent 0),
+    linear-gradient(-135deg, #000 50%, transparent 0);
+  -webkit-mask-size:
+    var(--tooth-w) var(--tooth-h), var(--tooth-w) var(--tooth-h),
+    100% calc(100% - var(--tooth-h)),
+    var(--tooth-w) var(--tooth-h), var(--tooth-w) var(--tooth-h);
+  -webkit-mask-position:0 0, 0 0, 0 calc(var(--tooth-h) / 2), 0 100%, 0 100%;
+  -webkit-mask-repeat:repeat-x, repeat-x, no-repeat, repeat-x, repeat-x;
+  mask-image:
+    linear-gradient(135deg, transparent 50%, #000 0),
+    linear-gradient(-135deg, transparent 50%, #000 0),
+    linear-gradient(#000, #000),
+    linear-gradient(135deg, #000 50%, transparent 0),
+    linear-gradient(-135deg, #000 50%, transparent 0);
+  mask-size:
+    var(--tooth-w) var(--tooth-h), var(--tooth-w) var(--tooth-h),
+    100% calc(100% - var(--tooth-h)),
+    var(--tooth-w) var(--tooth-h), var(--tooth-w) var(--tooth-h);
+  mask-position:0 0, 0 0, 0 calc(var(--tooth-h) / 2), 0 100%, 0 100%;
+  mask-repeat:repeat-x, repeat-x, no-repeat, repeat-x, repeat-x;
+
+  /* Thermal scan lines. Faint enough to read as paper rather than as stripes. */
+  background-image:repeating-linear-gradient(
+    180deg, rgba(14,31,29,.028) 0 1px, transparent 1px 4px
+  );
 }
-.receipt-total span{font-size:12px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
-.receipt-total b{font-family:'IBM Plex Mono',ui-monospace,monospace;font-size:22px;font-weight:600;color:var(--green-700)}
+
+/* Letterhead — centred, wide-tracked caps, the way a till prints a merchant. */
+.rc-head{text-align:center;padding-top:4px}
+.rc-head h3{
+  font-size:13px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;
+  color:var(--green-900);margin:0;line-height:1.35;
+}
+.rc-head p{
+  font-size:10.5px;color:var(--text-3);margin:3px 0 0;
+  letter-spacing:.06em;line-height:1.45;
+}
+
+.rc-rule{border-top:1px dashed var(--border-strong);margin:12px 0}
+
+.rc-doctype{
+  text-align:center;margin:0;
+  font-size:11.5px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;
+  color:var(--green-700);
+}
+
+/* The ledger. Dot leaders are a dotted bottom border on a flexible filler that
+   rides up to the text baseline — the same trick a printed index uses. */
+.rc-block{display:flex;flex-direction:column;gap:5px}
+.rc-line{display:flex;align-items:baseline;gap:6px;font-size:11.5px}
+.rc-k{
+  flex:none;text-transform:uppercase;letter-spacing:.08em;color:var(--text-3);
+  white-space:nowrap;
+}
+.rc-dots{
+  flex:1;min-width:10px;
+  border-bottom:1px dotted var(--border-strong);
+  transform:translateY(-.26em);
+}
+.rc-v{flex:none;text-align:right;color:var(--text);max-width:58%;overflow-wrap:anywhere}
+.rc-mono{font-family:inherit;letter-spacing:.01em}
+
+.rc-note{
+  margin:0;font-size:11px;color:var(--text-2);line-height:1.5;
+  text-align:center;font-style:italic;
+}
+
+/* Total, under the double rule every receipt puts above it. */
+.rc-total{border-top:3px double var(--text);margin-top:14px;padding-top:12px}
+.rc-total-line{
+  display:flex;align-items:baseline;justify-content:space-between;gap:10px;
+}
+.rc-total-line > span:first-child{
+  font-size:11.5px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+}
+/* Inter, not the mono the rest of the slip uses. In a monospace face every
+   glyph gets an identical cell, so the thousands comma floats mid-column and
+   "280,000" reads as "280 , 000" — a serial number rather than money. */
+.rc-amount{
+  font-family:'Inter',system-ui,sans-serif;
+  font-size:22px;font-weight:700;letter-spacing:-.02em;
+  color:var(--green-900);font-variant-numeric:tabular-nums;white-space:nowrap;
+}
+.rc-amount .cur{
+  font-size:11px;font-weight:600;color:var(--text-3);
+  letter-spacing:.08em;margin-right:6px;
+}
+.rc-words{
+  margin:8px 0 0;font-size:10.5px;color:var(--text-2);line-height:1.5;
+  text-transform:uppercase;letter-spacing:.04em;
+}
+
+/* A rubber stamp: near-square corner and a degree of rotation, so it does not
+   read as a button the way a pill radius would. */
+.rc-stamp{
+  display:block;width:fit-content;margin:16px auto 0;
+  border:2px solid var(--green-600);border-radius:2px;
+  padding:5px 14px;
+  font-size:10.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--green-700);
+  transform:rotate(-1.6deg);
+}
+
+.rc-sign{margin-top:22px;display:flex;flex-direction:column;align-items:center}
+.rc-sign-rule{
+  display:block;width:72%;height:0;border-bottom:1px solid var(--border-strong);
+  margin-bottom:6px;
+}
+.rc-sign-label{
+  font-size:9.5px;color:var(--text-3);text-align:center;
+  letter-spacing:.06em;line-height:1.45;
+}
+
+.rc-barcode{margin-top:20px;text-align:center;color:var(--text)}
+.rc-barcode-svg{display:block;margin:0 auto;max-width:100%;height:42px}
+.rc-barcode-text{
+  display:block;margin-top:5px;
+  font-size:10px;letter-spacing:.22em;color:var(--text-3);
+}
+
+.rc-colophon{
+  margin:14px 0 0;text-align:center;
+  font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--text-3);
+}
+
+@media (max-width:460px){
+  .receipt{padding:26px 18px 20px;font-size:11.5px}
+  .rc-amount{font-size:19px}
+  .rc-v{max-width:52%}
+}
+
 
 @media print{
-  .sidebar,.topbar,.overlay,.drawer,.toast-wrap,
-  .page-head .actions,.card-head .right,.modal-foot,
-  .modal-close,.no-print{display:none!important}
-  body{background:var(--white)}
-  .modal-scrim{position:static;padding:0;background:none;overflow:visible;opacity:1}
-  .modal{box-shadow:none;width:100%;max-width:none;transform:none}
-  .modal-head{border-bottom:0}
-  .card,.receipt{box-shadow:none;border-color:#999}
-  a[href]::after{content:""}
-  @page{margin:16mm}
+  /* COMPLETE ISOLATION: Hide the entire app, navigation, background page, tables, buttons */
+  body.tv-printing-receipt .app,
+  body:has(.modal .receipt) .app,
+  .app,
+  .sidebar,
+  .topbar,
+  .overlay,
+  .drawer,
+  .toast-wrap,
+  .page,
+  .main,
+  .page-head,
+  .card-head .right,
+  .modal-head,
+  .modal-foot,
+  .modal-close,
+  .no-print{display:none!important}
+
+  html,body{
+    background:#FFFFFF!important;
+    color:#000000!important;
+    margin:0!important;
+    padding:0!important;
+    height:auto!important;
+    overflow:visible!important;
+  }
+
+  .modal-scrim:has(.receipt),
+  body.tv-printing-receipt .modal-scrim{
+    position:static!important;
+    padding:0!important;
+    margin:0!important;
+    background:none!important;
+    overflow:visible!important;
+    display:block!important;
+    opacity:1!important;
+  }
+
+  .modal-scrim:has(.receipt) .modal,
+  body.tv-printing-receipt .modal{
+    position:static!important;
+    box-shadow:none!important;
+    border:none!important;
+    width:100%!important;
+    max-width:100%!important;
+    margin:0!important;
+    padding:0!important;
+    transform:none!important;
+    background:transparent!important;
+  }
+
+  .modal-scrim:has(.receipt) .modal-body,
+  body.tv-printing-receipt .modal-body{
+    padding:0!important;
+    margin:0!important;
+  }
+
+  /* A till slip is narrow; a sheet of A4 is not. Printing keeps the slip its
+     own width and centres it, rather than stretching a receipt to 21cm. */
+  .receipt-paper{
+    filter:none!important;          /* drop-shadows waste toner and print grey */
+    margin:0 auto!important;
+    max-width:104mm!important;
+  }
+  .receipt{
+    box-shadow:none!important;
+    width:100%!important;
+    margin:0 auto!important;
+    padding:6mm 6mm 4mm!important;
+    page-break-inside:avoid!important;
+    break-inside:avoid!important;
+    background:#FFFFFF!important;
+    background-image:none!important; /* the thermal grain is screen-only */
+  }
+
+  /* Everything that must still be legible when the printer is told to ignore
+     background colours is drawn as a border, as text, or as a filled SVG
+     shape — none of it is a background fill, so none of it can be dropped. */
+  .rc-rule{border-top:1px dashed #98A9A5!important}
+  .rc-total{border-top:3px double #0E1F1D!important}
+  .rc-stamp{
+    border:2px solid #0F766E!important;
+    color:#0F766E!important;
+    -webkit-print-color-adjust:exact!important;
+    print-color-adjust:exact!important;
+  }
+  .rc-head h3,
+  .rc-amount{color:#062A2A!important}
+  .rc-doctype{color:#0F766E!important}
+  .rc-barcode{color:#000!important}
+
+  a[href]::after{content:""!important}
+  @page{size:A4 portrait;margin:12mm 15mm}
 }
+
+/* ---------- 23. MULTI-VIEW MODES (ROWS & BIG CARDS) ---------- */
+.view-switch{
+  display:inline-flex;align-items:center;
+  background:var(--surface-2);border:1px solid var(--border);
+  border-radius:var(--r);padding:2px;gap:2px;
+}
+.view-switch-btn{
+  display:inline-flex;align-items:center;gap:5px;
+  height:28px;padding:0 9px;border-radius:var(--r-sm);
+  border:0;background:transparent;color:var(--text-3);
+  font-size:12px;font-weight:500;cursor:pointer;
+  transition:all .16s ease;user-select:none;
+}
+.view-switch-btn svg{width:14px;height:14px;stroke-width:2;flex:none}
+.view-switch-btn:hover{color:var(--text)}
+.view-switch-btn.is-active{
+  background:var(--white);color:var(--green-800);
+  font-weight:600;box-shadow:var(--shadow-sm);
+}
+
+table.tv tbody tr.clickable-row{cursor:pointer}
+table.tv tbody tr.clickable-row:hover{background-color:var(--green-50)}
+table.tv tbody tr.clickable-row:active{background-color:var(--surface-2)}
+
+.cards-wrap{padding:var(--s5)}
+.tv-cards-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));
+  gap:var(--s5);
+}
+
+/* Property card */
+.tv-prop-card{
+  background:var(--surface);border:1px solid var(--border);
+  border-radius:var(--r-lg);box-shadow:var(--shadow-sm);
+  overflow:hidden;display:flex;flex-direction:column;
+  cursor:pointer;position:relative;
+  transition:transform .2s cubic-bezier(0.2,0.8,0.2,1),box-shadow .2s ease,border-color .2s ease;
+}
+.tv-prop-card:hover{
+  transform:translateY(-3px);box-shadow:var(--shadow);
+  border-color:var(--green-500);
+}
+.tv-prop-card .card-media{
+  position:relative;width:100%;aspect-ratio:16/9;
+  background:var(--surface-2);overflow:hidden;
+}
+.tv-prop-card .card-media img{
+  width:100%;height:100%;object-fit:cover;
+  transition:transform .35s ease;display:block;
+}
+.tv-prop-card:hover .card-media img{transform:scale(1.04)}
+
+.card-media-fallback{
+  width:100%;height:100%;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:8px;
+  background:linear-gradient(135deg,#eaf6f3 0%,#d6eee9 50%,#e2eeea 100%);
+  color:var(--green-800);position:relative;user-select:none;
+}
+.card-media-fallback .fallback-pattern{
+  position:absolute;inset:0;opacity:0.08;
+  background-image:radial-gradient(var(--green-900) 1px,transparent 1px);
+  background-size:12px 12px;
+}
+.card-media-fallback .fallback-icon{
+  width:48px;height:48px;border-radius:var(--r-pill);
+  background:rgba(255,255,255,0.88);display:grid;place-items:center;
+  color:var(--green-700);box-shadow:var(--shadow-sm);
+  backdrop-filter:blur(4px);z-index:1;
+}
+.card-media-fallback .fallback-icon svg{width:24px;height:24px}
+.card-media-fallback .fallback-tag{
+  font-size:11px;font-weight:600;letter-spacing:.04em;
+  color:var(--green-800);background:rgba(255,255,255,0.8);
+  padding:2px 8px;border-radius:var(--r-pill);z-index:1;
+}
+
+.card-media-badge{
+  position:absolute;top:10px;left:10px;z-index:2;
+}
+.card-media-menu{
+  position:absolute;top:10px;right:10px;z-index:2;
+  width:32px;height:32px;border-radius:var(--r-pill);
+  background:rgba(255,255,255,0.92);backdrop-filter:blur(6px);
+  display:grid;place-items:center;border:1px solid rgba(0,0,0,0.08);
+  color:var(--text-2);cursor:pointer;box-shadow:var(--shadow-sm);
+  transition:all .16s ease;
+}
+.card-media-menu:hover{
+  background:#ffffff;color:var(--text);transform:scale(1.05);
+}
+
+.tv-prop-card .card-content{
+  padding:var(--s4) var(--s5);display:flex;flex-direction:column;flex:1;
+}
+.tv-prop-card .prop-title-row{
+  display:flex;align-items:flex-start;justify-content:space-between;
+  gap:var(--s2);margin-bottom:4px;
+}
+.tv-prop-card .prop-name{
+  font-size:16px;font-weight:700;color:var(--text);line-height:1.3;
+}
+.tv-prop-card .prop-loc{
+  display:flex;align-items:center;gap:5px;
+  font-size:12.5px;color:var(--text-3);margin-bottom:12px;
+}
+.tv-prop-card .prop-loc svg{width:13px;height:13px;flex:none;color:var(--green-700)}
+.tv-prop-card .prop-occ-bar{margin-bottom:var(--s4)}
+.tv-prop-card .prop-occ-label{
+  display:flex;justify-content:space-between;
+  font-size:11.5px;color:var(--text-3);margin-bottom:5px;font-weight:500;
+}
+.tv-prop-card .prop-occ-label b{color:var(--text)}
+.tv-prop-card .prop-stats-grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+  padding-top:var(--s3);border-top:1px solid var(--border);margin-top:auto;
+}
+.tv-prop-card .prop-stat-item{display:flex;flex-direction:column}
+.tv-prop-card .prop-stat-item .l{
+  font-size:10.5px;font-weight:600;letter-spacing:.06em;
+  text-transform:uppercase;color:var(--text-3);
+}
+.tv-prop-card .prop-stat-item .v{
+  font-family:'IBM Plex Mono',ui-monospace,monospace;
+  font-size:14.5px;font-weight:600;color:var(--text);margin-top:2px;
+}
+
+/* Room card */
+/* Room card
+   ----------------------------------------------------------------------
+   Two bugs lived here. U.icon() emits <svg viewBox="0 0 24 24"> with no
+   width or height, so an icon only has a size if its container gives it one.
+   .room-house and the vacant .room-occupant never did, and with the global
+   img,svg{max-width:100%} rule both stretched to fill the card — a house
+   outline and a tick roughly 300px tall, pushing the rent and the tenant off
+   the bottom of a 700px card. Every icon rule below states a size.
+
+   The second was a contradiction rather than a stretch: the status pill maps
+   `vacant` to the danger tone (tv-ui.js PILL_TONE), while the panel underneath
+   rendered the same state in success green with a check mark. One card saying
+   both things about one room. The empty state is now quiet and offers the
+   action instead. */
+.tv-room-card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--r-lg);
+  box-shadow:var(--shadow-sm);
+  overflow:hidden;display:flex;flex-direction:column;
+  cursor:pointer;position:relative;
+  transition:border-color .16s ease, box-shadow .16s ease, transform .16s ease;
+}
+.tv-room-card:hover{
+  transform:translateY(-2px);
+  box-shadow:var(--shadow);
+  border-color:var(--green-200);
+}
+.tv-room-card:focus-visible{outline:2px solid var(--green-700);outline-offset:2px}
+
+.tv-room-card .room-content{
+  padding:var(--s5);display:flex;flex-direction:column;flex:1;
+}
+.tv-room-card .room-top{
+  display:flex;align-items:flex-start;justify-content:space-between;
+  gap:var(--s2);margin-bottom:var(--s3);
+}
+
+/* The 3-dot control, in both positions. */
+.tv-room-card .room-menu{
+  flex:none;width:28px;height:28px;border-radius:var(--r-sm);
+  display:grid;place-items:center;color:var(--text-3);
+  transition:background-color .16s ease,color .16s ease;
+}
+.tv-room-card .room-menu svg{width:16px;height:16px}
+.tv-room-card .room-menu:hover{background:var(--surface-2);color:var(--text)}
+/* The property photo, reduced to a marker. Fixed size, so a card with one and
+   a card without stay exactly the same shape. */
+.tv-room-card .room-head{display:flex;align-items:center;gap:var(--s3)}
+.tv-room-card .room-head-text{min-width:0}
+.tv-room-card .room-thumb{
+  flex:none;width:38px;height:38px;border-radius:var(--r-sm);
+  object-fit:cover;border:1px solid var(--border);
+}
+
+/* The identifier is the headline — it is what the landlord came to find. */
+.tv-room-card .room-id{
+  font-size:17px;font-weight:650;letter-spacing:-.01em;color:var(--text);
+  line-height:1.2;margin:0;
+}
+.tv-room-card .room-where{
+  font-size:12.5px;color:var(--text-3);margin:3px 0 0;line-height:1.4;
+}
+.tv-room-card .room-features{
+  font-size:12px;color:var(--text-3);margin:6px 0 0;line-height:1.4;
+}
+
+/* Occupant */
+.tv-room-card .room-occupant{
+  margin:var(--s4) 0 var(--s4);padding:10px 12px;
+  background:var(--surface-2);border:1px solid var(--border);
+  border-radius:var(--r);
+  display:flex;align-items:center;gap:10px;font-size:13px;
+  text-align:left;width:100%;
+}
+.tv-room-card .room-occupant .pa{
+  flex:none;width:32px;height:32px;border-radius:var(--r-pill);
+  background:var(--green-100);color:var(--green-800);
+  display:grid;place-items:center;font-weight:700;font-size:11px;
+}
+.tv-room-card .room-occupant .pn{display:flex;flex-direction:column;gap:1px;min-width:0}
+.tv-room-card .room-occupant .pn b{
+  color:var(--text);font-weight:600;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.tv-room-card .room-occupant .pn span{color:var(--text-3);font-size:11.5px}
+
+/* Empty room: dashed, neutral, quiet. No success colour, no tick. */
+.tv-room-card .room-occupant.is-empty{
+  border:1px dashed var(--border-strong);background:transparent;
+  color:var(--text-3);justify-content:center;font-size:12.5px;
+  min-height:54px;
+}
+.tv-room-card .room-let{
+  cursor:pointer;font-weight:600;
+  transition:border-color .16s ease,color .16s ease,background-color .16s ease;
+}
+.tv-room-card .room-let svg{width:15px;height:15px;flex:none}
+.tv-room-card .room-let:hover{
+  border-color:var(--green-500);color:var(--green-700);background:var(--green-50);
+}
+
+/* Money */
+.tv-room-card .room-money{
+  display:flex;justify-content:space-between;align-items:flex-end;gap:var(--s4);
+  margin:auto 0 0;padding-top:var(--s4);border-top:1px solid var(--border);
+}
+.tv-room-card .room-money-cell{min-width:0}
+.tv-room-card .room-money-cell:last-child:not(:only-child){text-align:right}
+.tv-room-card .room-money dt{
+  font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  color:var(--text-3);margin:0 0 3px;
+}
+.tv-room-card .room-money dd{margin:0}
+.tv-room-card .room-money .rent{
+  font-size:16px;font-weight:700;color:var(--text);line-height:1.1;
+  font-variant-numeric:tabular-nums;
+}
+.tv-room-card .room-money .deposit{
+  font-size:13px;font-weight:600;color:var(--text-3);line-height:1.1;
+  font-variant-numeric:tabular-nums;
+}
+/* A room provisioned with no price yet — say so rather than print "TZS 0". */
+.tv-room-card .room-money .unpriced{
+  font-size:13px;font-weight:500;color:var(--text-3);font-variant-numeric:normal;
+}
+
+
+/* Preset photo picker */
+.photo-presets-grid{
+  display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));
+  gap:8px;margin-top:6px;
+}
+.photo-preset-item{
+  aspect-ratio:4/3;border-radius:var(--r);overflow:hidden;
+  border:2px solid transparent;cursor:pointer;position:relative;
+  background:var(--surface-2);transition:all .15s ease;
+}
+.photo-preset-item:hover{transform:scale(1.03);border-color:var(--green-200)}
+.photo-preset-item.is-selected{
+  border-color:var(--green-700);box-shadow:0 0 0 2px var(--green-100);
+}
+.photo-preset-item img{width:100%;height:100%;object-fit:cover;display:block}
+.photo-preset-item.is-none{
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  font-size:11px;color:var(--text-3);border:1.5px dashed var(--border-strong);
+  background:var(--white);
+}
+.photo-preset-item.is-none svg{width:16px;height:16px;margin-bottom:2px}
+
+
+/* ---------- PLANS PAGE ----------
+   Reached from the sidebar promo. The marketing page has its own price cards in
+   tv-site.css; these are the in-app equivalent, built from the same tokens as
+   the rest of the admin UI so the page belongs to the app rather than looking
+   like the landing page dropped into a sidebar. */
+.plan-usage-row{margin-bottom:var(--s4)}
+.plan-usage-row:last-child{margin-bottom:0}
+.plan-usage-head{
+  display:flex;justify-content:space-between;align-items:baseline;
+  font-size:12.5px;color:var(--text-2);margin-bottom:6px;
+}
+.plan-current{font-size:13.5px;color:var(--text-2);margin:0 0 var(--s5)}
+.plan-current b{color:var(--text)}
+
+.plan-grid{
+  display:grid;gap:var(--s4);
+  grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  align-items:stretch;
+}
+
+.plan-card{
+  position:relative;
+  display:flex;flex-direction:column;
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--r-lg);
+  padding:var(--s5);
+  box-shadow:var(--shadow-sm);
+}
+/* The plan they are on wins the emphasis over the one we would like to sell:
+   a landlord opening this page is orienting first, shopping second. */
+.plan-card.is-current{border-color:var(--green-600);box-shadow:var(--shadow)}
+.plan-card.is-featured:not(.is-current){border-color:var(--green-200)}
+
+.plan-flag{
+  position:absolute;top:-9px;left:var(--s5);
+  padding:2px 9px;border-radius:var(--r-pill);
+  font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  background:var(--green-100);color:var(--green-800);
+  border:1px solid var(--green-200);
+}
+.plan-flag.is-current{background:var(--green-700);color:#fff;border-color:var(--green-700)}
+
+.plan-card h3{font-size:15px;font-weight:650;margin:0}
+.plan-tagline{font-size:12px;color:var(--text-3);margin:3px 0 var(--s4);line-height:1.4}
+
+.plan-price{
+  font-size:26px;font-weight:700;letter-spacing:-.025em;color:var(--green-900);
+  font-variant-numeric:tabular-nums;margin:0;line-height:1.1;
+}
+.plan-price .cur{
+  font-size:12px;font-weight:600;color:var(--text-3);
+  letter-spacing:.06em;margin-right:5px;
+}
+.plan-per{font-size:11.5px;color:var(--text-3);margin:2px 0 var(--s4)}
+
+.plan-limits{
+  list-style:none;margin:0 0 var(--s4);padding:0 0 var(--s4) 0;
+  border-bottom:1px solid var(--border);
+}
+.plan-limits li{font-size:12.5px;color:var(--text-2);line-height:1.7}
+.plan-limits b{color:var(--text);font-weight:650}
+
+.plan-features{list-style:none;margin:0 0 var(--s5);padding:0;flex:1}
+.plan-features li{
+  display:flex;align-items:flex-start;gap:7px;
+  font-size:12.5px;color:var(--text-2);line-height:1.5;margin-bottom:7px;
+}
+.plan-features svg{width:14px;height:14px;flex:none;color:var(--green-700);margin-top:2px}
+
+/* Not a button: the current plan is a statement, and nothing happens if it is
+   clicked. Styling it as a disabled button would invite the click anyway. */
+.plan-btn.is-current{
+  display:block;text-align:center;
+  padding:9px 12px;border-radius:var(--r);
+  background:var(--green-50);border:1px dashed var(--green-200);
+  color:var(--green-800);font-size:13px;font-weight:600;
+}
+
+/* Billing period switch on the plans page. */
+.period-toggle{
+  display:inline-flex;align-items:center;gap:2px;
+  background:var(--surface-2);border:1px solid var(--border);
+  border-radius:var(--r-pill);padding:3px;margin:0 0 var(--s5);
+}
+.period-btn{
+  display:inline-flex;align-items:center;gap:7px;
+  height:32px;padding:0 15px;border-radius:var(--r-pill);
+  font-size:13px;font-weight:600;color:var(--text-3);
+  transition:background-color .16s ease,color .16s ease;
+}
+.period-btn:hover{color:var(--text)}
+.period-btn.is-active{background:var(--white);color:var(--text);box-shadow:var(--shadow-sm)}
+.period-save{
+  font-size:10px;font-weight:700;letter-spacing:.05em;text-transform:uppercase;
+  background:var(--green-100);color:var(--green-800);
+  padding:2px 7px;border-radius:var(--r-pill);
+}
+
+/* ---- SMS to tenants ------------------------------------------------- */
+
+/* The message body, shown inside a list row. Monospace and tinted so it
+   reads as "this is the literal text that goes out", not as prose about it. */
+.sms-body{
+  display:block;margin-top:var(--s2);padding:var(--s2) var(--s3);
+  background:var(--surface-2);border:1px solid var(--border);
+  border-radius:var(--r-sm);
+  font-size:12.5px;line-height:1.45;color:var(--text-2);
+  white-space:pre-wrap;word-break:break-word;
+}
+
+/* Placeholder chips in the editor. */
+.sms-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:var(--s2)}
+.sms-chips .btn{font-family:"IBM Plex Mono",ui-monospace,monospace;font-size:12px}
+
+/* A switch with no label beside it, for the end of a list row. */
+.switch.is-bare{gap:0}
+.switch.is-bare > span:not(.track){display:none}

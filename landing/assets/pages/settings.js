@@ -18,12 +18,12 @@
                 'Mbeya', 'Morogoro', 'Zanzibar', 'Other'] },
   ];
 
-  var PLANS = {
-    free: { name: 'Free', price: 0, properties: 1, rooms: 5 },
-    basic: { name: 'Basic', price: 10000, properties: 3, rooms: 15 },
-    pro: { name: 'Pro', price: 25000, properties: 10, rooms: 60 },
-    enterprise: { name: 'Enterprise', price: 50000, properties: -1, rooms: -1 },
-  };
+  /* Keyed lookup over the shared list in tv-config.js. The limits and prices
+     used to be a second copy living here, which is how a price list drifts. */
+  var PLANS = (window.TV_PLANS || []).reduce(function (out, plan) {
+    out[plan.key] = plan;
+    return out;
+  }, {});
 
   function icon(id, name) {
     var node = document.getElementById(id);
@@ -147,7 +147,7 @@
         .catch(function (err) {
           TVAlert.toast({
             label: "Could not upload",
-            message: TVPage.friendly(err).message,
+            message: TVActions.errorInfo(err).message,
             onDismiss: false
           });
         });
@@ -181,27 +181,32 @@
         .catch(function (err) {
           TVAlert.error(slot, {
             label: 'Could not save',
-            message: TVPage.friendly(err).message,
+            message: TVActions.errorInfo(err).message,
             onDismiss: false,
           });
         });
     });
   });
 
-  /* ---- plan ---- */
+  /* ---- plan ----
+     The EFFECTIVE plan: a paid plan counts only until its end date, and
+     after that the account is on Free whatever plan_type still says. Usage
+     counts what the limits count — properties that are not archived. */
   function renderPlan(data) {
-    var key = profile.plan_type || 'free';
-    var plan = PLANS[key] || PLANS.free;
-    var usedProps = data.houses.length;
-    var usedRooms = data.rooms.length;
+    var st = TVActions.planStatus(profile);
+    var plan = st.plan || PLANS.free;
+    var usage = TVActions.planUsage(data);
+    var list = window.TV_PLANS || [];
+    var top = list.length ? list[list.length - 1].key : 'enterprise';
 
     function line(label, used, limit) {
+      limit = Number(limit);
       var pct = limit < 0 ? 6 : limit ? Math.min(100, (used / limit) * 100) : 0;
       var over = limit >= 0 && used >= limit;
       return (
         '<div style="margin-bottom:var(--s4)">' +
           '<div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:6px">' +
-            '<span style="color:var(--text-2)">' + label + '</span>' +
+            '<span style="color:var(--text-2)">' + U.esc(label) + '</span>' +
             '<span class="mono tnum" style="color:' + (over ? 'var(--danger)' : 'var(--text)') + '">' +
               used + (limit < 0 ? ' / unlimited' : ' / ' + limit) + '</span>' +
           '</div>' +
@@ -211,19 +216,43 @@
       );
     }
 
+    /* "Pro until 14 Dec 2026" — the date is when it stops, which is the
+       thing worth knowing about a plan that is paid by hand. */
+    var headline = st.expires
+      ? plan.name + ' until ' + U.date(st.expires)
+      : plan.name + ' plan';
+    var sub;
+    if (st.lapsedPlan) {
+      sub = 'Your ' + st.lapsedPlan.name + ' plan ended' +
+        (st.lapsedOn ? ' on ' + U.date(st.lapsedOn) : '') + ', so you are on Free.';
+    } else if (st.key === 'free') {
+      sub = 'Free forever';
+    } else {
+      sub = U.tzs(plan.price) + ' per month · switch on again before it ends to keep it';
+    }
+
+    var full = (Number(plan.properties) >= 0 && usage.properties >= Number(plan.properties)) ||
+      (Number(plan.rooms) >= 0 && usage.rooms >= Number(plan.rooms));
+
     document.getElementById('planBody').innerHTML =
-      '<p style="font-size:20px;font-weight:600;letter-spacing:-.02em">' + plan.name + ' plan</p>' +
-      '<p style="font-size:12.5px;color:var(--text-3);margin-bottom:var(--s5)">' +
-        (plan.price ? U.tzs(plan.price) + ' per month' : 'Free forever') + '</p>' +
-      line('Properties', usedProps, plan.properties) +
-      line('Rooms', usedRooms, plan.rooms) +
-      '<div class="err is-info" role="status" style="margin-top:var(--s4)">' +
-        U.icon('alert') +
-        '<div class="err-text"><b>Upgrades:</b> online payment is not switched on yet. ' +
-        'Contact support to change plan.</div>' +
-      '</div>' +
-      '<a class="btn btn-secondary btn-block" href="support.html" style="margin-top:var(--s4)">' +
-        'Contact support</a>';
+      '<p style="font-size:20px;font-weight:600;letter-spacing:-.02em">' + U.esc(headline) + '</p>' +
+      '<p style="font-size:12.5px;color:var(--text-3);margin-bottom:var(--s5)">' + U.esc(sub) + '</p>' +
+      line('Properties', usage.properties, plan.properties) +
+      line('Rooms', usage.rooms, plan.rooms) +
+      (Number(plan.sms_monthly) > 0
+        ? '<p style="font-size:12.5px;color:var(--text-2);margin-bottom:var(--s4)">' +
+            U.esc(U.money(plan.sms_monthly) + ' SMS a month to your tenants, ' +
+              (st.key === 'free' ? 'in the standard wording' : 'in your own wording')) + '</p>'
+        : '') +
+      (full
+        ? '<p style="font-size:12.5px;color:var(--danger);margin-bottom:var(--s2)">' +
+            'You are at your plan\'s limit. Upgrade to add more.</p>'
+        : '') +
+      /* Comparing plans belongs on the plans page, not in a corner of the
+         account screen. This card says where you stand; that page says what
+         the alternatives are, and how to move up. */
+      '<a class="btn btn-primary btn-block" href="plans.html" style="margin-top:var(--s4)">' +
+        (st.key === top ? 'See all plans' : 'Upgrade your plan') + '</a>';
   }
 
   /* ---- preferences ---- */
@@ -246,7 +275,7 @@
         .catch(function (err) {
           TVAlert.toast({
             label: 'Could not save',
-            message: TVPage.friendly(err).message,
+            message: TVActions.errorInfo(err).message,
             onDismiss: false,
           });
         });
@@ -295,9 +324,16 @@
       submitLabel: 'Save password',
       busyLabel: 'Saving…',
       fields: [
+        /* The one password rule, shared with sign-up and reset (tv-auth.js),
+           so a password refused there cannot be set here. */
         { name: 'password', label: 'New password', type: 'password', required: true,
           span: 'full', autocomplete: 'new-password',
+          hint: TVAuth.PASSWORD_HINT || 'Use at least 8 characters.',
           validate: function (v) {
+            if (typeof TVAuth.passwordProblem === 'function') {
+              var user = TVAuth.getUser();
+              return TVAuth.passwordProblem(v, user && user.email) || null;
+            }
             return String(v).length >= 8 ? null : 'Use at least 8 characters.';
           } },
         { name: 'confirm', label: 'Confirm new password', type: 'password', required: true,
@@ -342,17 +378,22 @@
   /* ---- danger zone ---- */
   document.getElementById('resetBtn').addEventListener('click', function () {
     var data = TVPage.data;
+    if (!data) return;
+    var archived = (data.archivedHouses || []).length;
     U.confirm({
       title: 'Clear all your data?',
       message:
-        'This removes ' + data.houses.length + ' properties, ' + data.rooms.length +
+        'This removes ' + data.houses.length + ' properties' +
+        (archived ? ' (and ' + archived + ' archived)' : '') + ', ' + data.rooms.length +
         ' rooms, ' + data.tenants.length + ' tenants and ' + data.payments.length +
-        ' payments. Your account stays, but the records are gone for good.',
+        ' payments, with every receipt. Your account stays, but the records are gone for good.',
       confirmLabel: 'Clear everything',
       busyLabel: 'Clearing…',
       onConfirm: function () {
         return TVData.resetMyData().then(function () {
           U.tvOk('All records cleared.', 'Done');
+        }).catch(function (err) {
+          throw TVActions.cleanError(err);
         });
       },
     }).then(function (done) {

@@ -63,11 +63,30 @@
     wrench: '<path d="M14.7 6.3a4 4 0 0 1-5 5L4 17v3h3l5.7-5.7a4 4 0 0 1 5-5z"/>',
     chart: '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
     spinner: '<path d="M21 12a9 9 0 1 1-6.2-8.6"/>',
+    grid: '<rect width="7" height="7" x="3" y="3" rx="1"/><rect width="7" height="7" x="14" y="3" rx="1"/><rect width="7" height="7" x="14" y="14" rx="1"/><rect width="7" height="7" x="3" y="14" rx="1"/>',
+    list: '<line x1="8" x2="21" y1="6" y2="6"/><line x1="8" x2="21" y1="12" y2="12"/><line x1="8" x2="21" y1="18" y2="18"/><line x1="3" x2="3.01" y1="6" y2="6"/><line x1="3" x2="3.01" y1="12" y2="12"/><line x1="3" x2="3.01" y1="18" y2="18"/>',
+    image: '<rect width="18" height="18" x="3" y="3" rx="2" ry="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/>',
+    mapPin: '<path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/><circle cx="12" cy="10" r="3"/>',
   };
 
+  /**
+   * An icon carries width and height attributes so that it has a size even
+   * where nobody gave it one.
+   *
+   * Without them an <svg viewBox="0 0 24 24"> has no intrinsic size, and the
+   * global img,svg{max-width:100%} rule lets it expand to fill whatever box it
+   * lands in. That produced a 300px house on the room cards and a 400px picture
+   * glyph beside the photo-picker label — the same bug twice, in two places
+   * that simply forgot a CSS rule.
+   *
+   * 18px is a presentation attribute, so every stylesheet rule still wins
+   * (they run 13px to 24px). It only applies where there was no rule at all,
+   * which is exactly where things used to blow up.
+   */
   function icon(name, cls) {
     return (
-      '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" ' +
+      '<svg class="' + (cls || '') + '" viewBox="0 0 24 24" width="18" height="18" ' +
+      'fill="none" stroke="currentColor" ' +
       'stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       (PATHS[name] || '') +
       '</svg>'
@@ -136,7 +155,7 @@
     vacant: 'Vacant', occupied: 'Occupied', maintenance: 'Maintenance', reserved: 'Reserved',
     active: 'Active', overdue: 'Overdue', grace_period: 'Grace period',
     vacated: 'Vacated', evicted: 'Evicted',
-    cash: 'Cash', mpesa: 'M-Pesa', tigopesa: 'TigoPesa', airtelmoney: 'Airtel Money',
+    cash: 'Cash', mpesa: 'M-Pesa', tigopesa: 'Mixx by Yas (Tigo Pesa)', airtelmoney: 'Airtel Money',
     bank_transfer: 'Bank transfer', pesapal: 'Pesapal', stripe: 'Card',
     rent: 'Rent', deposit: 'Deposit', utility: 'Utility', penalty: 'Penalty', other: 'Other',
     completed: 'Completed', pending: 'Pending', initiated: 'Initiated',
@@ -213,6 +232,58 @@
     type: text | email | tel | password | number | money | date | select |
           textarea | switch | static
   */
+
+  var MONEY_HINT = 'Enter the amount in shillings, e.g. 15,000';
+
+  /**
+   * A money field's text as shillings: a number, null when it is empty, or NaN
+   * when it is not an amount.
+   *
+   * It used to delete every character that was not a digit, so "15k" saved as
+   * 15 shillings and "300k" as 300 — a silent thousand-fold error on a rent or
+   * a payment. Now only digits, spaces, thousands commas and one decimal point
+   * are accepted ("10,000" and "1 500 000" still work), and a point followed
+   * by three digits is refused too: "15.000" is a thousands separator typed the
+   * European way, not fifteen shillings.
+   */
+  function parseMoney(raw) {
+    if (raw == null) return null;
+    if (typeof raw === 'number') return isFinite(raw) ? raw : NaN;
+    var text = String(raw).trim();
+    if (text === '') return null;
+    if (/[^\d\s,.]/.test(text)) return NaN;
+    var compact = text.replace(/[\s,]/g, '');
+    var m = compact.match(/^(\d*)(?:\.(\d{0,2}))?$/);
+    if (!m || !(m[1] || m[2])) return NaN;
+    return Number(compact);
+  }
+
+  /** A number field's value, null when empty, NaN when it is not a number. */
+  function parseNumber(raw) {
+    if (raw == null) return null;
+    var text = String(raw).trim();
+    if (text === '') return null;
+    var n = Number(text.replace(/[\s,]/g, ''));
+    return isFinite(n) ? n : NaN;
+  }
+
+  /**
+   * The sentence to show for an error. Server code raises "CODE: sentence";
+   * the code is for the program, the sentence for the landlord.
+   * TVData.errorInfo() does the full job (it also words raw database
+   * failures); pages that load without tv-data.js still get the prefix
+   * stripped.
+   */
+  function errorText(err) {
+    if (err == null) return '';
+    if (window.TVData && typeof window.TVData.errorInfo === 'function') {
+      return window.TVData.errorInfo(err).message;
+    }
+    var msg = typeof err === 'string' ? err : (err.message || '');
+    var m = /^([A-Z_]{3,}):\s*([\s\S]+)$/.exec(String(msg).trim());
+    return m ? m[2].trim() : msg;
+  }
+
   function fieldMarkup(f) {
     var id = 'f_' + f.name;
     var cls = 'field' + (f.span === 'full' ? ' full' : '');
@@ -242,16 +313,34 @@
 
     var inner;
     if (f.type === 'select') {
+      var choices = f.options || [];
+      var wanted = f.value == null ? '' : String(f.value);
+      var found = choices.some(function (o) {
+        return String(o.value == null ? o : o.value) === wanted;
+      });
+      /* A value that is not among the options used to leave nothing marked
+         selected, so the browser quietly showed — and submitted — the FIRST
+         option. That is how a payment was recorded against the wrong tenant
+         and a tenant put in the wrong room. Now the select opens on an empty
+         "Choose…" that cannot be picked back, so a required field cannot be
+         saved until somebody actually chooses. */
+      if (!found && wanted !== '') {
+        console.warn(
+          '[Tenant Vision] select "' + f.name + '" was given "' + wanted +
+          '", which is not one of its options; showing "Choose…" instead of the first option.'
+        );
+      }
       inner =
         '<select id="' + id + '" name="' + esc(f.name) + '"' +
           (f.required ? ' required' : '') + (f.disabled ? ' disabled' : '') + '>' +
-        (f.options || [])
+        (found ? '' : '<option value="" disabled selected>Choose…</option>') +
+        choices
           .map(function (o) {
             var v = o.value == null ? o : o.value;
             var t = o.label == null ? o : o.label;
             return (
               '<option value="' + esc(v) + '"' +
-              (String(v) === String(f.value) ? ' selected' : '') + '>' + esc(t) + '</option>'
+              (found && String(v) === wanted ? ' selected' : '') + '>' + esc(t) + '</option>'
             );
           })
           .join('') +
@@ -301,10 +390,11 @@
       var node = form.querySelector('[name="' + f.name + '"]');
       if (!node) return;
       if (f.type === 'switch') out[f.name] = node.checked;
-      else if (f.type === 'money' || f.type === 'number') {
-        var cleaned = String(node.value).replace(/[^\d.-]/g, '');
-        out[f.name] = cleaned === '' ? null : Number(cleaned);
-      } else out[f.name] = String(node.value).trim();
+      /* NaN for text that is not an amount — validate() turns it into the
+         "Enter the amount in shillings" message rather than a wrong number. */
+      else if (f.type === 'money') out[f.name] = parseMoney(node.value);
+      else if (f.type === 'number') out[f.name] = parseNumber(node.value);
+      else out[f.name] = String(node.value).trim();
     });
     return out;
   }
@@ -320,7 +410,9 @@
 
       if (f.required && (v == null || v === '' || (f.type === 'select' && !v))) {
         problem = 'This is required.';
-      } else if (f.type === 'money' && v != null && v !== '' && !(Number(v) >= 0)) {
+      } else if (f.type === 'money' && v != null && v !== '' && !(typeof v === 'number' && v >= 0)) {
+        problem = MONEY_HINT;
+      } else if (f.type === 'number' && typeof v === 'number' && isNaN(v)) {
         problem = 'Enter a number.';
       } else if (f.type === 'email' && v && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v)) {
         problem = 'Enter a valid email address.';
@@ -421,6 +513,8 @@
           slot.innerHTML = '';
           window.TVAlert.error(slot, {
             label: opts.errorLabel || 'Could not save',
+            /* The sentence, never "PLAN_LIMIT: …". */
+            message: errorText(err) || undefined,
             error: err,
             onDismiss: false,
           });
@@ -479,7 +573,12 @@
         if (!opts.onSubmit) return close(values);
 
         busy(submitBtn, opts.busyLabel || 'Saving…', function () {
-          return Promise.resolve(opts.onSubmit(values, api)).then(
+          /* Called inside then() so a synchronous throw in onSubmit is shown in
+             the modal like a rejected promise, instead of escaping as an
+             unhandled rejection that leaves the dialog silently stuck. */
+          return Promise.resolve().then(function () {
+            return opts.onSubmit(values, api);
+          }).then(
             function (result) {
               if (result !== false) close(result === undefined ? values : result);
             },
@@ -487,6 +586,19 @@
               api.error(err);
             }
           );
+        });
+      });
+
+      /* Say what is wrong with an amount as soon as the landlord leaves the
+         field, not only when they press Save. */
+      fields.forEach(function (f) {
+        if (f.type !== 'money') return;
+        var input = form.querySelector('[name="' + f.name + '"]');
+        var host = form.querySelector('[data-field="' + f.name + '"]');
+        if (!input || !host) return;
+        input.addEventListener('change', function () {
+          var v = parseMoney(input.value);
+          window.TVAlert.field(host, f.label, typeof v === 'number' && isNaN(v) ? MONEY_HINT : false);
         });
       });
 
@@ -653,14 +765,32 @@
   /** Whole-page failure, using the shared inline error component. */
   function pageError(host, err, onRetry) {
     if (!host) return;
+
+    /* Emptying the host destroys every element the page's render() is about to
+       write into — #pageSub, #stats, #tiles and the rest. Retry would then load
+       the data perfectly well and die on the first getElementById, which is why
+       a failed page could never recover from its own Retry button: the error
+       display had eaten the page it was offering to redraw.
+       Keep the skeleton from BEFORE the first failure and put it back on the
+       way out. Guarded, so a second failure does not overwrite the stash with
+       the error markup itself. */
+    if (host.__tvSkeleton == null) host.__tvSkeleton = host.innerHTML;
+
     host.innerHTML = '';
     var wrap = el('<div style="padding:var(--s8) var(--s5)"></div>');
     host.appendChild(wrap);
 
     window.TVAlert.error(wrap, {
       label: 'Could not load',
+      message: errorText(err) || undefined,
       error: err,
-      onRetry: onRetry,
+      onRetry: onRetry
+        ? function () {
+            host.innerHTML = host.__tvSkeleton;
+            host.__tvSkeleton = null;
+            return onRetry();
+          }
+        : onRetry,
       onDismiss: false,
     });
 
@@ -740,6 +870,8 @@
     date: date, dateTime: dateTime, monthLabel: monthLabel,
     phone: phone, intlPhone: intlPhone, label: label, pill: pill,
     fieldMarkup: fieldMarkup, readForm: readForm, validate: validate,
+    parseMoney: parseMoney, parseNumber: parseNumber, MONEY_HINT: MONEY_HINT,
+    errorText: errorText,
     modal: modal, confirm: confirm, menu: menu, closeMenu: closeMenu,
     skeletonRows: skeletonRows, empty: empty, emptyRow: emptyRow, pageError: pageError,
     matches: matches, sortBy: sortBy, csv: csv,

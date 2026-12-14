@@ -15,7 +15,9 @@
      TVAlert.toast({ label, message | error, onRetry, variant, timeout })
        -> the same, floating top-right
      TVAlert.field(el, "Label", "message" | false)
-       -> set / clear an inline .err inside a form field's .field
+       -> set / clear an inline .err inside a form field's .field (the label
+          is no longer printed; the message is linked to the control with
+          aria-describedby and announced with role="alert")
 
    `onRetry` may return a promise. Resolve (or return anything but false) to
    clear the error; reject / return false to leave it up for another try.
@@ -129,14 +131,36 @@
     return built;
   }
 
-  /* ---- form field error: <div class="field"> … <p class="field-err"> ---- */
+  /* ---- form field error: <div class="field"> … <p class="field-err"> ----
+     The message sits directly under the field it belongs to, so it carries no
+     "Name Error:" style prefix — `label` is accepted for backwards
+     compatibility and ignored. For assistive tech the message is a
+     role="alert" (announced when it appears), the control is marked
+     aria-invalid, and aria-describedby links the two so the error is read out
+     again whenever the field takes focus. Existing describedby ids (a hint,
+     say) are preserved. */
+  var fieldSeq = 0;
+
+  function describedBy(control, id, on) {
+    var ids = (control.getAttribute("aria-describedby") || "").split(/\s+/)
+      .filter(function (x) { return x && x !== id; });
+    if (on) ids.push(id);
+    if (ids.length) control.setAttribute("aria-describedby", ids.join(" "));
+    else control.removeAttribute("aria-describedby");
+  }
+
   function field(fieldEl, label, message) {
     var el = typeof fieldEl === "string" ? document.querySelector(fieldEl) : fieldEl;
     if (!el) return;
     var wrap = el.querySelector(".field-input");
+    var control = el.querySelector("input:not([type=hidden]), select, textarea");
     var slot = el.querySelector(".field-err");
-    if (message === false || message == null) {
+    if (message === false || message == null || message === "") {
       if (wrap) wrap.classList.remove("has-error");
+      if (control) {
+        control.removeAttribute("aria-invalid");
+        if (slot && slot.id) describedBy(control, slot.id, false);
+      }
       if (slot) slot.remove();
       return;
     }
@@ -144,9 +168,15 @@
     if (!slot) {
       slot = document.createElement("p");
       slot.className = "field-err";
+      slot.id = (el.id || "tvField" + (++fieldSeq)) + "-err";
+      slot.setAttribute("role", "alert");
       el.appendChild(slot);
     }
-    slot.innerHTML = svg(P.alert) + '<span class="err-text"><b>' + esc(label) + ':</b> ' + esc(message) + '</span>';
+    slot.innerHTML = svg(P.alert) + '<span class="err-text">' + esc(messageOf(message)) + '</span>';
+    if (control) {
+      control.setAttribute("aria-invalid", "true");
+      describedBy(control, slot.id, true);
+    }
   }
 
   /* ---- transient toast ---- */

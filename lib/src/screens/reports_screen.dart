@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../services/language_service.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
@@ -8,6 +9,7 @@ import '../services/expense_service.dart';
 import '../services/supabase_house_service.dart';
 import '../services/supabase_payment_service.dart';
 import '../services/supabase_tenant_service.dart';
+import '../utils/money.dart';
 
 /// Reports — income, expenses and net profit.
 ///
@@ -83,14 +85,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
           Row(
             children: [
-              Text('Income and expenses',
+              Text(tr('Income and expenses'),
                   style: GoogleFonts.outfit(
                       fontSize: 16, fontWeight: FontWeight.w600)),
               const Spacer(),
               SegmentedButton<bool>(
-                segments: const [
-                  ButtonSegment(value: true, label: Text('Monthly')),
-                  ButtonSegment(value: false, label: Text('Yearly')),
+                segments: [
+                  ButtonSegment(value: true, label: Text(tr('Monthly'))),
+                  ButtonSegment(value: false, label: Text(tr('Yearly'))),
                 ],
                 selected: {_monthly},
                 onSelectionChanged: (s) => setState(() => _monthly = s.first),
@@ -112,10 +114,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   columnSpacing: 22,
                   columns: [
                     DataColumn(label: Text(_monthly ? 'Month' : 'Year')),
-                    const DataColumn(label: Text('Payments'), numeric: true),
-                    const DataColumn(label: Text('Income'), numeric: true),
-                    const DataColumn(label: Text('Expenses'), numeric: true),
-                    const DataColumn(label: Text('Net profit'), numeric: true),
+                    DataColumn(label: Text(tr('Payments')), numeric: true),
+                    DataColumn(label: Text(tr('Income')), numeric: true),
+                    DataColumn(label: Text(tr('Expenses')), numeric: true),
+                    DataColumn(label: Text(tr('Net profit')), numeric: true),
                   ],
                   rows: keys.map((k) {
                     final b = buckets[k]!;
@@ -144,14 +146,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
           const SizedBox(height: 24),
           Row(
             children: [
-              Text('Expenses',
+              Text(tr('Expenses'),
                   style: GoogleFonts.outfit(
                       fontSize: 16, fontWeight: FontWeight.w600)),
               const Spacer(),
               TextButton.icon(
                 onPressed: _addExpense,
                 icon: const Icon(Icons.add, size: 18),
-                label: const Text('Add expense'),
+                label: Text(tr('Add expense')),
               ),
             ],
           ),
@@ -164,9 +166,9 @@ class _ReportsScreenState extends State<ReportsScreen> {
             )
           else
             ...expenses.expenses.map((e) {
-              final house = e.houseId == null
-                  ? null
-                  : houses.getHouseById(e.houseId!);
+              // findHouse: an expense on a property since archived keeps its
+              // name.
+              final house = houses.findHouse(e.houseId);
               return Card(
                 margin: const EdgeInsets.only(bottom: 8),
                 child: ListTile(
@@ -284,7 +286,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       context: context,
       builder: (dialogContext) => StatefulBuilder(
         builder: (builderContext, setDialogState) => AlertDialog(
-          title: const Text('Add an expense'),
+          title: Text(tr('Add an expense')),
           content: SingleChildScrollView(
             child: Column(
               mainAxisSize: MainAxisSize.min,
@@ -292,7 +294,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 DropdownButtonFormField<String>(
                   initialValue: category,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Category'),
+                  decoration: InputDecoration(labelText: tr('Category')),
                   items: ExpenseService.categories
                       .map((c) => DropdownMenuItem(value: c, child: Text(c)))
                       .toList(),
@@ -302,17 +304,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 TextField(
                   controller: amount,
                   keyboardType: TextInputType.number,
-                  decoration: const InputDecoration(
-                      labelText: 'Amount', prefixText: 'TZS '),
+                  decoration: InputDecoration(
+                      labelText: tr('Amount'), prefixText: 'TZS '),
                 ),
                 const SizedBox(height: 12),
                 DropdownButtonFormField<String?>(
                   initialValue: houseId,
                   isExpanded: true,
-                  decoration: const InputDecoration(labelText: 'Property'),
+                  decoration: InputDecoration(labelText: tr('Property')),
                   items: [
-                    const DropdownMenuItem<String?>(
-                        value: null, child: Text('All properties')),
+                    DropdownMenuItem<String?>(
+                        value: null, child: Text(tr('All properties'))),
                     ...houses.houses.map((h) =>
                         DropdownMenuItem<String?>(value: h.id, child: Text(h.name))),
                   ],
@@ -320,7 +322,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 ),
                 ListTile(
                   contentPadding: EdgeInsets.zero,
-                  title: const Text('Date'),
+                  title: Text(tr('Date')),
                   subtitle: Text(DateFormat('d MMM yyyy').format(date)),
                   trailing: const Icon(Icons.calendar_today, size: 18),
                   onTap: () async {
@@ -335,8 +337,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 ),
                 TextField(
                   controller: notes,
-                  decoration: const InputDecoration(
-                      labelText: 'Notes', hintText: 'e.g. Roof repair, block B'),
+                  decoration: InputDecoration(
+                      labelText: tr('Notes'), hintText: tr('e.g. Roof repair, block B')),
                 ),
               ],
             ),
@@ -344,10 +346,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
           actions: [
             TextButton(
                 onPressed: () => Navigator.pop(dialogContext, false),
-                child: const Text('Cancel')),
+                child: Text(tr('Cancel'))),
             ElevatedButton(
                 onPressed: () => Navigator.pop(dialogContext, true),
-                child: const Text('Save')),
+                child: Text(tr('Save'))),
           ],
         ),
       ),
@@ -355,10 +357,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
 
     if (saved != true) return;
 
-    final value = double.tryParse(amount.text.replaceAll(RegExp(r'[^\d.]'), ''));
+    // Letters are refused rather than stripped: "5OO" is a typo, not 5.
+    final value = parseAmount(amount.text);
     if (value == null || value <= 0) {
       messenger.showSnackBar(
-          const SnackBar(content: Text('Enter an amount greater than zero.')));
+          SnackBar(content: Text(tr('Enter an amount greater than zero.'))));
       return;
     }
 
@@ -381,16 +384,19 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final yes = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Delete this expense?'),
-        content: Text('${_tzs(e.amount)} — ${e.category} on '
-            '${DateFormat('d MMM yyyy').format(e.date)}.'),
+        title: Text(tr('Delete this expense?')),
+        content: Text(trp('{0} — {1} on {2}.', [
+          _tzs(e.amount),
+          tr(e.category),
+          DateFormat('d MMM yyyy').format(e.date),
+        ])),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(dialogContext, false),
-              child: const Text('Cancel')),
+              child: Text(tr('Cancel'))),
           ElevatedButton(
               onPressed: () => Navigator.pop(dialogContext, true),
-              child: const Text('Delete')),
+              child: Text(tr('Delete'))),
         ],
       ),
     );

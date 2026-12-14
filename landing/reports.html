@@ -5,27 +5,28 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Reports · Tenant Vision</title>
 <meta name="description" content="Income, expenses and net profit by month or year.">
-<link rel="icon" href="assets/logo_icon.png">
+<link rel="icon" type="image/png" sizes="64x64" href="assets/img/favicon-64.png">
+<link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="assets/tv.css?v=20260914d">
+<link rel="stylesheet" href="assets/tv.css?v=20261114a">
 <script>
   document.documentElement.classList.add('tv-gate');
   setTimeout(function () { document.documentElement.classList.remove('tv-gate'); }, 5000);
 </script>
 <noscript><style>html.tv-gate body{visibility:visible}</style></noscript>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.116.0/dist/umd/supabase.js" defer></script>
-<script src="assets/tv-config.js?v=20260914d" defer></script>
-<script src="assets/tv-supabase.js?v=20260914d" defer></script>
-<script src="assets/tv-alerts.js?v=20260914d" defer></script>
-<script src="assets/tv-ui.js?v=20260914d" defer></script>
-<script src="assets/tv-auth.js?v=20260914d" defer></script>
-<script src="assets/tv-data.js?v=20260914d" defer></script>
-<script src="assets/tv-actions.js?v=20260914d" defer></script>
-<script src="assets/tv-page.js?v=20260914d" defer></script>
-<script src="assets/tv-shell.js?v=20260914d" defer></script>
-<script src="assets/pages/reports.js?v=20260914d" defer></script>
+<script src="assets/vendor/supabase-js-2.116.0.js" defer></script>
+<script src="assets/tv-config.js?v=20261114a" defer></script>
+<script src="assets/tv-supabase.js?v=20261114a" defer></script>
+<script src="assets/tv-alerts.js?v=20261114a" defer></script>
+<script src="assets/tv-ui.js?v=20261114a" defer></script>
+<script src="assets/tv-auth.js?v=20261114a" defer></script>
+<script src="assets/tv-data.js?v=20261114a" defer></script>
+<script src="assets/tv-actions.js?v=20261114a" defer></script>
+<script src="assets/tv-page.js?v=20261114a" defer></script>
+<script src="assets/tv-shell.js?v=20261114a" defer></script>
+<script src="assets/pages/reports.js?v=20261114a" defer></script>
 </head>
 <body data-page="reports" data-title="Reports" data-section="Money">
 <a class="skip" href="#main">Skip to content</a>
@@ -38,7 +39,7 @@
         <div>
           <p class="eyebrow">Money</p>
           <h1>Reports</h1>
-          <p class="sub" id="pageSub">Income from receipts, expenses you record, and what is left.</p>
+          <p class="sub" id="pageSub">Rent and other income from receipts, expenses you record, and what is left. Deposits are held, not income.</p>
         </div>
         <div class="actions">
           <button class="btn btn-secondary" type="button" id="exportBtn">
@@ -66,14 +67,16 @@
         </div>
         <div class="table-wrap">
           <table class="tv">
-            <caption class="sr">Income, expenses and net profit per period</caption>
+            <caption class="sr">Rent, other income, expenses, net profit and deposits received per period</caption>
             <thead>
               <tr>
                 <th scope="col" id="periodCol">Month</th>
                 <th scope="col">Payments</th>
-                <th scope="col">Income</th>
+                <th scope="col">Rent</th>
+                <th scope="col">Other income</th>
                 <th scope="col">Expenses</th>
                 <th scope="col">Net profit</th>
+                <th scope="col" title="Held for tenants and normally refunded, so not counted as income">Deposits received</th>
               </tr>
             </thead>
             <tbody id="rows"></tbody>
@@ -105,10 +108,13 @@
         </section>
 
         <section class="card">
-          <div class="card-head"><h2>Income by property</h2></div>
+          <div class="card-head">
+            <h2>Income by property</h2>
+            <div class="right"><span class="hint">Rent and other income · deposits excluded</span></div>
+          </div>
           <div class="table-wrap compact">
             <table class="tv" style="min-width:0">
-              <caption class="sr">Total collected per property</caption>
+              <caption class="sr">Rent and other income collected per property, deposits excluded</caption>
               <thead>
                 <tr>
                   <th scope="col">Property</th>

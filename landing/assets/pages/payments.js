@@ -28,10 +28,16 @@
     return d && d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth();
   }
 
+  function isVoid(p) {
+    return p.status === 'cancelled';
+  }
+
   function visible(data) {
     var rows = data.payments.filter(function (p) {
       if (filter === 'month' && !inThisMonth(p)) return false;
-      if (filter !== 'all' && filter !== 'month' && p.payment_method !== filter) return false;
+      if (filter === 'void' && !isVoid(p)) return false;
+      if (filter !== 'all' && filter !== 'month' && filter !== 'void' &&
+          p.payment_method !== filter) return false;
       return U.matches(p, query, [
         'receipt_number', 'tenantName', 'houseName', 'roomNumber', 'reference', 'notes',
       ]);
@@ -40,16 +46,18 @@
   }
 
   function render(data) {
-    var s = TVData.summary(data);
     var all = data.payments;
-    var thisMonth = all.filter(inThisMonth);
-    var total = all.reduce(function (sum, p) {
-      return p.status === 'completed' ? sum + Number(p.amount || 0) : sum;
-    }, 0);
+    /* A voided receipt keeps its number and its row, and counts for nothing. */
+    var counted = all.filter(function (p) { return p.status === 'completed'; });
+    var voided = all.filter(isVoid).length;
+    var thisMonth = counted.filter(inThisMonth);
+    var monthTotal = thisMonth.reduce(function (sum, p) { return sum + Number(p.amount || 0); }, 0);
+    var total = counted.reduce(function (sum, p) { return sum + Number(p.amount || 0); }, 0);
+    var rate = TVActions.rentCollection(data).rate;
 
     /* Which method is used most — useful for a landlord deciding what to push. */
     var byMethod = {};
-    all.forEach(function (p) {
+    counted.forEach(function (p) {
       byMethod[p.payment_method] = (byMethod[p.payment_method] || 0) + 1;
     });
     var topMethod = Object.keys(byMethod).sort(function (a, b) {
@@ -57,21 +65,25 @@
     })[0];
 
     document.getElementById('pageSub').textContent = all.length
-      ? all.length + (all.length === 1 ? ' payment' : ' payments') + ' recorded, ' +
-        U.tzs(total) + ' in total. Open a row for its receipt.'
+      ? counted.length + (counted.length === 1 ? ' payment' : ' payments') + ' recorded, ' +
+        U.tzs(total) + ' in total' +
+        (voided ? ' (' + voided + ' voided ' + (voided === 1 ? 'receipt' : 'receipts') + ' not counted)' : '') +
+        '. Open a row for its receipt.'
       : 'No payments recorded yet.';
 
     document.getElementById('stats').innerHTML = [
-      stat('wallet', 'Collected this month', U.tzsMarkup(s.collectedThisMonth),
+      stat('wallet', 'Collected this month', U.tzsMarkup(monthTotal),
         thisMonth.length + (thisMonth.length === 1 ? ' payment' : ' payments') + ' this month',
         'is-ok'),
       stat('receipt', 'Receipts issued', all.length,
-        all.length ? 'Latest ' + U.date(all[0].payment_date) : 'None yet'),
-      stat('chart', 'Collection rate', Math.round(s.collectionRate) + '<span class="cur">%</span>',
-        'Of all rent billed to date',
-        s.collectionRate >= 90 ? 'is-ok' : s.collectionRate >= 70 ? 'is-warn' : 'is-danger'),
+        all.length
+          ? 'Latest ' + U.date(all[0].payment_date) + (voided ? ' · ' + voided + ' void' : '')
+          : 'None yet'),
+      stat('chart', 'Rent collection rate', Math.round(rate) + '<span class="cur">%</span>',
+        'Of rent billed to current tenants',
+        rate >= 90 ? 'is-ok' : rate >= 70 ? 'is-warn' : 'is-danger'),
       stat('phone', 'Most used method', topMethod ? U.label(topMethod) : '—',
-        topMethod ? byMethod[topMethod] + ' of ' + all.length + ' payments' : 'No payments yet'),
+        topMethod ? byMethod[topMethod] + ' of ' + counted.length + ' payments' : 'No payments yet'),
     ].join('');
 
     var rows = visible(data);
@@ -131,17 +143,25 @@
   }
 
   function rowMarkup(p) {
+    var voidRow = isVoid(p);
     return (
-      '<tr data-receipt="' + p.id + '" style="cursor:pointer">' +
+      '<tr data-receipt="' + U.esc(p.id) + '" style="cursor:pointer' +
+        (voidRow ? ';color:var(--text-3)' : '') + '">' +
         '<td class="id">' + U.esc(p.receipt_number || '—') + '</td>' +
         '<td class="strong">' + U.esc(p.tenantName) + '</td>' +
         '<td>' + U.esc(p.houseName) + '</td>' +
         '<td>' + U.esc(p.roomNumber) + '</td>' +
-        '<td><span class="pill neutral plain">' + U.esc(U.label(p.payment_method)) + '</span></td>' +
+        '<td><span class="pill neutral plain">' + U.esc(U.label(p.payment_method)) + '</span>' +
+          (p.payment_type && p.payment_type !== 'rent'
+            ? ' <span class="pill info plain">' + U.esc(U.label(p.payment_type)) + '</span>'
+            : '') +
+        '</td>' +
         '<td>' + U.date(p.payment_date) + '</td>' +
-        '<td class="num">' + U.money(p.amount) + '</td>' +
-        '<td class="row-actions">' +
-          '<button type="button" data-menu="' + p.id + '" ' +
+        '<td class="num"' + (voidRow ? ' style="text-decoration:line-through;color:var(--text-3)"' : '') + '>' +
+          U.money(p.amount) + '</td>' +
+        '<td class="row-actions" style="white-space:nowrap">' +
+          (voidRow ? U.pill('cancelled', 'Void') + ' ' : '') +
+          '<button type="button" data-menu="' + U.esc(p.id) + '" ' +
             'aria-label="Manage receipt ' + U.esc(p.receipt_number || '') + '">' +
             U.icon('more') + '</button>' +
         '</td>' +
@@ -150,7 +170,8 @@
   }
 
   function openMenu(btn, payment, data) {
-    U.menu(btn, [
+    if (!payment) return;
+    var items = [
       { label: 'View receipt', icon: 'receipt', onClick: function () {
           TVActions.showReceipt(payment);
         } },
@@ -161,24 +182,16 @@
       { label: 'View tenant', icon: 'user', onClick: function () {
           window.location.href = 'tenants.html?tenant=' + payment.tenant_id;
         } },
-      'divider',
-      { label: 'Delete payment', icon: 'trash', danger: true, onClick: function () {
-          U.confirm({
-            title: 'Delete receipt ' + (payment.receipt_number || '') + '?',
-            message:
-              'This removes ' + U.tzs(payment.amount) + ' from ' + payment.tenantName +
-              '’s record, which will increase their outstanding balance. ' +
-              'This cannot be undone.',
-            confirmLabel: 'Delete payment',
-            busyLabel: 'Deleting…',
-            onConfirm: function () {
-              return TVData.deletePayment(payment.id).then(function () {
-                U.tvOk('Payment deleted.', 'Deleted');
-              });
-            },
-          }).then(reloadIf);
-        } },
-    ]);
+    ];
+    /* Voided, never deleted: the receipt number stays used and the row stays
+       visible, so the sequence of receipts never has a hole in it. */
+    if (!isVoid(payment)) {
+      items.push('divider');
+      items.push({ label: 'Void payment', icon: 'x', danger: true, onClick: function () {
+        TVActions.voidPayment(payment).then(reloadIf);
+      } });
+    }
+    U.menu(btn, items);
   }
 
   function renderPager(total, pages) {
@@ -217,6 +230,7 @@
     var items = [
       { label: 'All payments', icon: 'receipt', onClick: function () { setFilter('all', 'Filter'); } },
       { label: 'This month', icon: 'calendar', onClick: function () { setFilter('month', 'This month'); } },
+      { label: 'Voided', icon: 'x', onClick: function () { setFilter('void', 'Voided'); } },
       'divider',
     ];
     TVActions.METHODS.forEach(function (m) {
@@ -254,12 +268,15 @@
     }
     U.csv(
       'tenant-vision-payments-' + TVData.toDateInput(new Date()) + '.csv',
-      ['Receipt', 'Tenant', 'Property', 'Room', 'Method', 'Type', 'Date', 'Amount (TZS)', 'Reference', 'Notes'],
+      ['Receipt', 'Tenant', 'Property', 'Room', 'Method', 'Type', 'Date', 'Amount (TZS)',
+       'Status', 'Reference', 'Notes'],
       visible(data).map(function (p) {
         return [
           p.receipt_number, p.tenantName, p.houseName, p.roomNumber,
           U.label(p.payment_method), U.label(p.payment_type),
-          TVData.toDateInput(p.payment_date), p.amount, p.reference || '', p.notes || '',
+          TVData.toDateInput(p.payment_date), p.amount,
+          isVoid(p) ? 'Void' : U.label(p.status || 'completed'),
+          p.reference || '', p.notes || '',
         ];
       })
     );

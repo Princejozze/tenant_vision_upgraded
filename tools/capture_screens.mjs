@@ -8,18 +8,24 @@
 // Output lands in tools/screenshots/.
 //
 // It signs up a throwaway landlord and seeds the demo data first, so the pages
-// show realistic content rather than empty states — then deletes the data again.
+// show realistic content rather than empty states — then deletes the data again
+// with reset_my_data(), even if a capture failed part-way.
+//
+// The sample data is loaded past the Free plan's limits (migration 0023), so
+// the screenshots show an account that is over its plan until it is cleared.
+// That is what a landlord who loads the sample sees too.
 //
 // A note on width: Chrome refuses --window-size below roughly 500px, so a
 // "390px" screenshot taken that way is a lie. This uses
 // Emulation.setDeviceMetricsOverride instead, which really does render at the
 // requested width.
 import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { loadEnv, head, ok, bad, info, fail, GREEN, RESET, BOLD } from './_env.mjs';
+import { loadEnv, head, ok, bad, info, fail, GREEN, RED, YELLOW, RESET, BOLD, DIM } from './_env.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT_DIR = path.resolve(__dirname, 'screenshots');
@@ -41,22 +47,34 @@ const CHROME_CANDIDATES = [
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
 ];
 
+// [file, label, data-page marker]. The dev server answers unknown paths with
+// index.html, so an app page counts as built only when its own marker is in it.
 const PAGES = [
-  ['index.html', 'marketing home', false],
-  ['login.html', 'sign in', false],
-  ['signup.html', 'create account', false],
-  ['dashboard.html', 'dashboard', true],
-  ['properties.html', 'properties', true],
-  ['rooms.html', 'rooms', true],
-  ['tenants.html', 'tenants', true],
-  ['payments.html', 'payments', true],
-  ['overdue.html', 'overdue', true],
-  ['utilities.html', 'utilities', true],
-  ['reports.html', 'reports', true],
-  ['tenant-history.html', 'tenant history', true],
-  ['settings.html', 'settings', true],
-  ['support.html', 'support', true],
+  ['index.html', 'marketing home', null],
+  ['login.html', 'sign in', null],
+  ['signup.html', 'create account', null],
+  ['dashboard.html', 'dashboard', 'dashboard'],
+  ['properties.html', 'properties', 'properties'],
+  ['rooms.html', 'rooms', 'rooms'],
+  ['tenants.html', 'tenants', 'tenants'],
+  ['payments.html', 'payments', 'payments'],
+  ['overdue.html', 'overdue', 'overdue'],
+  ['utilities.html', 'utilities', 'utilities'],
+  ['reports.html', 'reports', 'reports'],
+  ['tenant-history.html', 'tenant history', 'history'],
+  ['settings.html', 'settings', 'settings'],
+  ['plans.html', 'plans', 'plans'],
+  ['sms.html', 'sms', 'sms'],
+  ['support.html', 'support', 'support'],
 ];
+
+let passed = 0;
+let failed = 0;
+let skipped = 0;
+const skippedWhy = [];
+const pass = (m) => { ok(m); passed++; };
+const fail_ = (m) => { bad(m); failed++; };
+const skip = (m) => { console.log(`  ${YELLOW}○ SKIP${RESET} ${m}`); skipped++; skippedWhy.push(m); };
 
 class CDP {
   constructor(ws, sessionId) {
@@ -155,6 +173,7 @@ async function main() {
   process.on('SIGINT', () => { cleanup(); process.exit(130); });
 
   const written = [];
+  let tidy = null;   // clears the demo account's data; set once it exists
 
   try {
     const wsUrl = await waitForEndpoint(port);
@@ -208,7 +227,37 @@ async function main() {
     // --- seed an account so the app pages have something to show -------------
     head('Seeding a demo landlord');
     const email = `preview-${Date.now()}@tenantvision.test`;
-    const password = 'Preview-Shot-9A!';
+    const password = `Preview-${randomBytes(12).toString('base64url')}-9A!`;
+
+    tidy = async () => {
+      head('Cleanup');
+      if (KEEP) {
+        info(`--keep: the demo data of ${email} was left in place`);
+        return;
+      }
+      await goto(`${BASE}/dashboard.html`);
+      const left = await cdp.eval(`
+        const s = await TVDB.auth.getSession();
+        if (!s.data.session) {
+          const signIn = await TVDB.auth.signInWithPassword({
+            email: ${JSON.stringify(email)}, password: ${JSON.stringify(password)}
+          });
+          if (signIn.error) return { noAccount: signIn.error.message };
+        }
+        const r = await TVDB.rpc('reset_my_data');
+        if (r.error) throw new Error(r.error.message);
+        const h = await TVDB.from('houses').select('id');
+        return { houses: (h.data || []).length };
+      `);
+      if (left.noAccount) {
+        info(`nothing to clear: could not sign in as ${email} (${left.noAccount})`);
+        return;
+      }
+      left.houses === 0
+        ? pass('demo data removed with reset_my_data()')
+        : fail_(`clean-up left ${left.houses} propert${left.houses === 1 ? 'y' : 'ies'} behind`);
+      info(`account ${email} remains — delete in Authentication -> Users`);
+    };
 
     await goto(`${BASE}/signup.html`);
     await cdp.eval(`
@@ -238,13 +287,21 @@ async function main() {
       if (r.error) throw new Error(r.error.message);
       return r.data;
     `);
-    ok(String(seeded));
+    if (/seeded/i.test(String(seeded))) pass(String(seeded));
+    else fail_(`the sample data did not load: ${seeded}`);
 
     // --- capture -------------------------------------------------------------
     head('Capturing');
     const suffix = MOBILE ? '-mobile' : '';
 
-    for (const [page, label] of PAGES) {
+    for (const [page, label, marker] of PAGES) {
+      if (marker) {
+        const html = await fetch(`${BASE}/${page}`).then((r) => (r.ok ? r.text() : '')).catch(() => '');
+        if (!html.includes(`data-page="${marker}"`)) {
+          skip(`${page} — not built yet`);
+          continue;
+        }
+      }
       await goto(`${BASE}/${page}`);
 
       // Full-page height, so nothing below the fold is cut off.
@@ -267,7 +324,7 @@ async function main() {
       const file = path.join(OUT_DIR, name);
       fs.writeFileSync(file, Buffer.from(shot.data, 'base64'));
       written.push(file);
-      ok(`${name.padEnd(34)} ${label} · ${WIDTH}x${full}`);
+      pass(`${name.padEnd(34)} ${label} · ${WIDTH}x${full}`);
 
       // Restore for the next navigation.
       await cdp.send('Emulation.setDeviceMetricsOverride', {
@@ -278,19 +335,22 @@ async function main() {
       });
     }
 
-    if (!KEEP) {
-      head('Cleanup');
-      await cdp.eval(`await TVDB.rpc('reset_my_data'); return true;`);
-      info(`demo data removed (account ${email} remains — delete in Authentication -> Users)`);
-    }
   } catch (err) {
-    bad(err.message);
+    fail_(err.message);
   } finally {
+    if (tidy) {
+      try { await tidy(); } catch (e) { fail_(`clean-up failed: ${e.message}`); }
+    }
     cleanup();
   }
 
-  head('Done');
-  console.log(`  ${GREEN}${written.length} image(s)${RESET} in ${OUT_DIR}\n`);
+  head('Result');
+  const colour = failed === 0 ? GREEN : RED;
+  console.log(`  ${colour}${BOLD}${failed === 0 ? 'PASS' : 'FAIL'}${RESET}${colour}  ` +
+              `${passed} passed, ${failed} failed, ${skipped} skipped${RESET}`);
+  for (const why of skippedWhy) console.log(`  ${DIM}  skipped: ${why}${RESET}`);
+  console.log(`  ${written.length} image(s) in ${OUT_DIR}\n`);
+  process.exit(failed === 0 ? 0 : 1);
 }
 
 main();

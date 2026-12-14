@@ -92,19 +92,25 @@
   var sidebar =
     '<aside class="sidebar" id="tvSidebar">' +
       '<a class="sidebar-brand" href="dashboard.html">' +
-        '<img class="logo-lockup" src="assets/logo_wordmark.png" alt="Tenant Vision">' +
-        '<img class="logo-mark" src="assets/logo_icon.png" alt="Tenant Vision">' +
+        /* Sized for the 24-26px they are drawn at (2x for sharp screens),
+           rather than the 900px originals every app page used to download. */
+        '<img class="logo-lockup" src="assets/img/logo_wordmark-64.png" alt="Tenant Vision" ' +
+          'width="282" height="64">' +
+        '<img class="logo-mark" src="assets/img/logo_icon-128.png" alt="Tenant Vision" ' +
+          'width="128" height="128">' +
       '</a>' +
       '<div class="sidebar-scroll">' + nav + '</div>' +
       '<div class="promo" id="tvPromo" hidden>' +
         '<h4 data-promo-plan>Free plan</h4>' +
         '<p data-promo-text></p>' +
         '<div class="bar"><i data-promo-bar style="width:0%"></i></div>' +
-        '<a class="btn btn-primary btn-sm btn-block" href="settings.html#plan">See plans</a>' +
+        '<a class="btn btn-primary btn-sm btn-block" href="plans.html">See plans</a>' +
       '</div>' +
       '<div class="sidebar-foot">' +
         '<a class="nav-item' + (page === 'settings' ? ' active' : '') + '" href="settings.html">' +
           svg(I.settings) + '<span>Settings</span></a>' +
+        '<a class="nav-item' + (page === 'sms' ? ' active' : '') + '" href="sms.html">' +
+          svg(I.bell) + '<span>SMS to tenants</span></a>' +
         '<a class="nav-item' + (page === 'support' ? ' active' : '') + '" href="support.html">' +
           svg(I.help) + '<span>Help &amp; Support</span></a>' +
       '</div>' +
@@ -255,6 +261,76 @@
     }
   }
 
+  /* ---- plan usage ----
+     The limits are TV_PLANS' (tv-config.js), not a second copy kept here, and
+     the plan is the EFFECTIVE one: a paid plan whose end date has passed is
+     Free, whatever plan_type still says — the same rule the database applies
+     (effective_plan(), migration 0023). TVActions owns that rule; the copy
+     below only covers a page that does not load tv-actions.js. */
+  function effectivePlanKey(profile) {
+    if (window.TVActions && window.TVActions.effectivePlanKey) {
+      return window.TVActions.effectivePlanKey(profile);
+    }
+    if (window.TVData && typeof window.TVData.effectivePlan === 'function') {
+      var r = window.TVData.effectivePlan(profile);
+      var k = typeof r === 'string' ? r : r && (r.key || r.plan_type);
+      if (k) return k;
+    }
+    var p = profile || {};
+    var end = p.subscription_end_date ? new Date(p.subscription_end_date) : null;
+    return ['basic', 'pro', 'enterprise'].indexOf(p.plan_type) !== -1 &&
+      end && end.getTime() > Date.now() ? p.plan_type : 'free';
+  }
+
+  function planFor(key) {
+    var list = window.TV_PLANS || [];
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].key === key) return list[i];
+    }
+    return list[0] || { key: 'free', name: 'Free', properties: 1, rooms: 5 };
+  }
+
+  function renderPromo(profile, d) {
+    var promo = document.getElementById('tvPromo');
+    if (!promo) return;
+
+    var plan = planFor(effectivePlanKey(profile));
+    /* Only what counts against the plan: properties that are not archived,
+       and the rooms inside them. */
+    var live = {};
+    (d.houses || []).forEach(function (h) { if (!h.archived_at) live[h.id] = true; });
+    var props = Object.keys(live).length;
+    var rooms = (d.rooms || []).filter(function (r) { return live[r.house_id]; }).length;
+    var maxProps = Number(plan.properties);
+    var maxRooms = Number(plan.rooms);
+
+    function part(used, limit, one, many) {
+      return limit < 0
+        ? used + ' ' + (used === 1 ? one : many)
+        : used + ' of ' + limit + ' ' + (limit === 1 ? one : many);
+    }
+
+    var full = (maxProps >= 0 && props >= maxProps) || (maxRooms >= 0 && rooms >= maxRooms);
+    var unlimited = maxProps < 0 && maxRooms < 0;
+
+    promo.querySelector('[data-promo-plan]').textContent = plan.name + ' plan';
+    promo.querySelector('[data-promo-text]').textContent =
+      unlimited
+        ? part(props, -1, 'property', 'properties') + ' managed. Unlimited on your plan.'
+        : part(props, maxProps, 'property', 'properties') + ' and ' +
+          part(rooms, maxRooms, 'room', 'rooms') + ' used.' +
+          (full ? ' Upgrade to add more.' : '');
+
+    /* The bar shows whichever limit is closer. */
+    var ratio = Math.max(
+      maxProps > 0 ? props / maxProps : 0,
+      maxRooms > 0 ? rooms / maxRooms : 0
+    );
+    promo.querySelector('[data-promo-bar]').style.width =
+      (unlimited ? 8 : Math.min(100, ratio * 100)) + '%';
+    promo.hidden = false;
+  }
+
   if (window.TVAuth) {
     window.TVAuth.getProfile().then(function (profile) {
       renderUserChip(profile);
@@ -262,23 +338,7 @@
       /* Plan usage — real counts, replacing the hard-coded "1 of 1 property". */
       if (window.TVData) {
         window.TVData.load().then(function (d) {
-          var LIMITS = { free: 1, basic: 3, pro: 10, enterprise: -1 };
-          var plan = (profile && profile.plan_type) || 'free';
-          var limit = LIMITS[plan] == null ? 1 : LIMITS[plan];
-          var used = d.houses.length;
-          var promo = document.getElementById('tvPromo');
-          if (!promo) return;
-
-          var planName = plan.charAt(0).toUpperCase() + plan.slice(1) + ' plan';
-          promo.querySelector('[data-promo-plan]').textContent = planName;
-          promo.querySelector('[data-promo-text]').textContent =
-            limit < 0
-              ? used + (used === 1 ? ' property' : ' properties') + ' managed. Unlimited on your plan.'
-              : used + ' of ' + limit + (limit === 1 ? ' property' : ' properties') +
-                ' used.' + (used >= limit ? ' Upgrade to add more.' : '');
-          promo.querySelector('[data-promo-bar]').style.width =
-            (limit < 0 ? 8 : Math.min(100, limit ? (used / limit) * 100 : 0)) + '%';
-          promo.hidden = false;
+          renderPromo(profile, d);
         }).catch(function () { /* the page itself reports load failures */ });
       }
     }).catch(function () {
@@ -330,6 +390,13 @@
         });
         var dot = document.querySelector('#tvBell .dot');
         if (dot) dot.hidden = n === 0;
+
+        /* A property added, archived or restored moves the plan usage too. */
+        if (window.TVAuth) {
+          window.TVAuth.getProfile().then(function (profile) {
+            renderPromo(profile, d);
+          }).catch(function () {});
+        }
       }).catch(function () {});
     },
     /** Re-fill the name/role/avatar in the topbar from a profile row, without

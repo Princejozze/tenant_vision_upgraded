@@ -179,9 +179,15 @@ begin
         (array['cash', 'mpesa', 'tigopesa', 'airtelmoney', 'bank_transfer'])[1 + (i % 5)],
         'completed',
         ((select start_date from public.tenants where id = tenant_id_) + (i || ' months')::interval),
-        'REC-' || to_char(
-          ((select start_date from public.tenants where id = tenant_id_) + (i || ' months')::interval),
-          'YYYYMMDD') || '-' || lpad(((1000 + (random() * 8999)::int))::text, 4, '0'),
+        -- Allocated, not invented. This used to be a random four-digit suffix,
+        -- which collides against the global payments_receipt_number_uniq index
+        -- roughly every ~100 receipts a day. See migration 0012, which defines
+        -- this allocator -- the body is only resolved when a landlord calls
+        -- seed_demo_data(), long after every migration has run.
+        public.next_receipt_number(
+          ((select start_date from public.tenants where id = tenant_id_)
+            + (i || ' months')::interval)::date
+        ),
         'Rent for ' || to_char(
           ((select start_date from public.tenants where id = tenant_id_) + (i || ' months')::interval),
           'Mon YYYY')
@@ -197,8 +203,7 @@ begin
       values (
         tenant_id_, r.house_id, room_id_, remainder_, 'rent', 'mpesa', 'completed',
         current_date - 5,
-        'REC-' || to_char(current_date - 5, 'YYYYMMDD') || '-'
-          || lpad(((1000 + (random() * 8999)::int))::text, 4, '0'),
+        public.next_receipt_number(current_date - 5),
         'Part payment'
       );
       n_payments := n_payments + 1;

@@ -72,7 +72,25 @@ class Room {
       'deposit_amount': depositAmount,
       'status': status.name,
       if (description != null) 'description': description,
-      'updated_at': DateTime.now().toIso8601String(),
+      // UTC with its Z, never a bare local time (read as UTC: 3 hours late).
+      'updated_at': DateTime.now().toUtc().toIso8601String(),
+    };
+  }
+
+  /// What renaming or repricing a room may change — and not its status.
+  ///
+  /// Sending [toSupabase] from an edit screen wrote back whatever status the
+  /// room had when the screen loaded. Rename a room after a tenant had been
+  /// moved into it on the web, and it went back to 'vacant' with somebody
+  /// living in it — free to be let a second time. Status belongs to
+  /// assign_tenant and vacate_tenant.
+  Map<String, dynamic> toEditPatch() {
+    return {
+      'room_number': roomNumber,
+      'floor': floor,
+      'rent_amount': rentAmount,
+      'deposit_amount': depositAmount,
+      'description': description,
     };
   }
 
@@ -93,8 +111,12 @@ class Room {
       status: roomStatus,
       description: json['description'] as String?,
       tenant: tenant,
-      createdAt: json['created_at'] != null ? DateTime.parse(json['created_at']) : DateTime.now(),
-      updatedAt: json['updated_at'] != null ? DateTime.parse(json['updated_at']) : DateTime.now(),
+      createdAt: json['created_at'] != null
+          ? DateTime.parse(json['created_at']).toLocal()
+          : DateTime.now(),
+      updatedAt: json['updated_at'] != null
+          ? DateTime.parse(json['updated_at']).toLocal()
+          : DateTime.now(),
     );
   }
 }

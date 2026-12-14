@@ -1,0 +1,21 @@
+# Copy to android/key.properties and fill in. That file is git-ignored: it
+# holds the password to the key that signs every Tenant Vision release.
+#
+# Create the keystore once, and never lose it. Play identifies the app by this
+# key — if it is lost, no further update to com.glsdyness.tenantvision can be
+# published under this listing, ever. Back up the .jks file and the passwords
+# somewhere that survives this laptop.
+#
+#   keytool -genkey -v \
+#     -keystore C:/Users/LENOVO/keys/tenantvision-release.jks \
+#     -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 \
+#     -alias tenantvision
+#
+# Keep the keystore OUTSIDE the repository so it cannot be committed by
+# accident. 10000 days is the validity Google asks for; a key that expires
+# before the app does cannot ship an update.
+
+storeFile=C:/Users/LENOVO/keys/tenantvision-release.jks
+storePassword=CHANGE_ME
+keyAlias=tenantvision
+keyPassword=CHANGE_ME

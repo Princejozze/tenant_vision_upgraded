@@ -1,0 +1,72 @@
+# ---------------------------------------------------------------------------
+# Cloudflare Pages response headers -- TEMPLATE
+#
+# tools/build_site.mjs turns this file into dist/_headers on every build.
+# Edit THIS file, never dist/_headers (it is overwritten each time).
+#
+# Placeholders the build fills in:
+#
+#   {{SCRIPT_HASHES}}      'sha256-...' for every inline <script> (one without
+#                          src) in dist/*.html, computed from the built files,
+#                          so editing an inline script needs only a rebuild
+#   {{SCRIPT_CDN}}         the jsDelivr supabase-js URL, but ONLY while some page
+#                          still loads it from the CDN. Empty once every page
+#                          uses assets/vendor/supabase-js-2.116.0.js
+#   {{SUPABASE_ORIGIN}}    https://<ref>.supabase.co, read from tv-config.js
+#   {{SUPABASE_REALTIME}}  wss://<ref>.supabase.co, but ONLY if the app code
+#                          uses Realtime (.channel( / .realtime); empty otherwise
+#   {{NOINDEX_RULES}}      X-Robots-Tag: noindex for every page that is not
+#                          public marketing (index, signup, login, privacy,
+#                          terms, refund), as /name and /name.html
+#
+# Format: a rule is a URL pattern starting in column 0, followed by its headers
+# indented underneath. When several rules match a request, Pages sends the
+# headers of all of them. Lines starting with # are comments and are dropped
+# from the output.
+#
+# Pages limits: at most 100 rules and 2,000 characters per line. The build
+# fails rather than upload a file Pages would truncate.
+#
+# Things that would break this policy, and what to add if you do them:
+#   * Cloudflare Web Analytics (Pages project -> Metrics -> Enable) injects
+#     https://static.cloudflareinsights.com/beacon.min.js. Add that host to
+#     script-src and https://cloudflareinsights.com to connect-src.
+#   * Rocket Loader / Zaraz rewrite or inject scripts. Leave them off.
+#   * A new third-party script, font or image host: add it to the matching
+#     directive below. The build refuses an external <script src> that is not
+#     allowed here.
+# ---------------------------------------------------------------------------
+
+# Every response.
+#   script-src   own files, inline scripts by hash, Cloudflare Turnstile (only
+#                used when TV_CONFIG.TURNSTILE_SITE_KEY is set; harmless if not)
+#   style-src    'unsafe-inline' because the pages and the JS set style=""
+#                attributes. Inline styles cannot run code.
+#   img-src      house photos and avatars live in Supabase Storage; data: and
+#                blob: cover generated images and file previews
+#   connect-src  Supabase REST, Auth, Storage and Edge Functions
+#   frame-src    the Turnstile widget is an iframe
+/*
+  Content-Security-Policy: default-src 'none'; script-src 'self' {{SCRIPT_HASHES}} https://challenges.cloudflare.com {{SCRIPT_CDN}}; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: {{SUPABASE_ORIGIN}}; connect-src 'self' {{SUPABASE_ORIGIN}} {{SUPABASE_REALTIME}}; frame-src https://challenges.cloudflare.com; manifest-src 'self'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; object-src 'none'; upgrade-insecure-requests
+  Strict-Transport-Security: max-age=31536000; includeSubDomains
+  X-Frame-Options: DENY
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+  X-Content-Type-Options: nosniff
+
+# Every CSS/JS link carries ?v=<APP_VERSION> and the vendored library has its
+# version in its file name, so a changed file always has a new URL. A week of
+# browser caching is safe. Images without ?v= may show the old version for up
+# to a week after they change -- rename the file if that matters.
+/assets/*
+  Cache-Control: public, max-age=604800
+
+# The <project>.pages.dev address mirrors the real site. Keep it out of search
+# results so the custom domain is the only one indexed. (Preview deployments,
+# <hash>.<project>.pages.dev, are already sent with noindex by Cloudflare.)
+https://:project.pages.dev/*
+  X-Robots-Tag: noindex
+
+# App, auth and error pages. Pages serves dashboard.html at /dashboard and
+# 308-redirects /dashboard.html there, so both spellings are listed.
+{{NOINDEX_RULES}}
